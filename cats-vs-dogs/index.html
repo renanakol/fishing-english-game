@@ -214,6 +214,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .netcode{font-family:var(--display);font-size:clamp(40px,16vh,90px);letter-spacing:.18em;color:var(--plum);background:#fff;border:5px solid var(--ink);border-radius:20px;padding:0 20px;box-shadow:0 5px 0 var(--ink);}
 #netCode{font-family:var(--display);font-size:clamp(18px,5vh,26px);width:5.2em;text-align:center;letter-spacing:.15em;border:4px solid var(--ink);border-radius:999px;padding:3px 10px;background:#fff;color:var(--ink);text-transform:uppercase;}
 .or{font-weight:700;opacity:.6;}
+.netdiag{font-size:clamp(10px,2.8vh,13px);font-weight:700;opacity:.8;}
 
 html.nf #controls .pad:last-child{margin-bottom:52px;}
 html.nf .ov{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 58px);}
@@ -294,6 +295,7 @@ html.nf .ov{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 58px);}
       <h1 class="mt">PLAY A FRIEND</h1>
       <p id="netMsg">Each player opens the game on their own phone. One creates a room, the other types its code.</p>
       <div class="netcode" id="netShow" hidden></div>
+      <div class="netdiag" id="netDiag"></div>
       <div class="row" id="netBtns"><button class="pill" id="netCreate">Create room</button>
         <span class="or">or</span>
         <input id="netCode" maxlength="4" placeholder="1234" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="pill alt" id="netJoin">Join</button></div>
@@ -912,18 +914,22 @@ async function netOpen(role,code){
   NET={role,code,sb,id,ev:[],rin:{l:0,r:0},sendT:0,peer:false,cfgs:null,lastIn:''};
   const ch=sb.channel('cvd-'+code,{config:{broadcast:{self:false,ack:false},presence:{key:id}}});NET.ch=ch;
   ch.on('broadcast',{event:'m'},({payload})=>netMsg(payload));
-  ch.on('presence',{event:'leave'},()=>{if(NET&&NET.peer)netLost();});
+  ch.on('presence',{event:'leave'},()=>{if(NET&&NET.peer)netLost();netDiag();});
+  ch.on('presence',{event:'sync'},()=>{netDiag();if(NET&&NET.role==='guest'&&!NET.peer){const st=ch.presenceState();if(Object.values(st).some(a=>a.some(x=>x.role==='host')))netSend({k:'hello',id:NET.id,cfg:cfgOf()});}});
+  ch.on('presence',{event:'join'},()=>netDiag());
   $('netBtns').hidden=true;
   netStatus('Connecting…');
   const myNet=NET;
   ch.subscribe(st=>{if(NET!==myNet)return;
-    if(st==='SUBSCRIBED'){ch.track({role});
+    if(st==='SUBSCRIBED'){myNet.subOK=true;ch.track({role});netDiag();
       if(role==='host'){$('netShow').hidden=false;$('netShow').textContent=code;netStatus('Tell your friend this code. Keep this screen open until they join!');
         clearInterval(myNet.beacon);myNet.beacon=setInterval(()=>{if(NET===myNet&&!NET.peer)netSend({k:'room'});},1500);}
       else if(!myNet.tries){netStatus('Joining room '+code+'… (make sure your friend still has the code on screen)');myNet.tries=1;
         const hi=()=>{if(NET===myNet&&!NET.peer)netSend({k:'hello',id:myNet.id,cfg:cfgOf()});};hi();myNet.hi=setInterval(hi,1500);
         setTimeout(()=>{if(NET===myNet&&!NET.peer){netStatus('Could not find room '+code+'. Check the code, and ask your friend to keep the game open on the room screen.');leaveNet();$('netBtns').hidden=false;}},40000);}}
-    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){netStatus('Could not connect. Online play works in the installed app version (Netlify), with internet.');leaveNet();$('netBtns').hidden=false;}});}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){myNet.subOK=false;netDiag();netStatus('Could not connect. Online play works in the installed app version (Netlify), with internet.');leaveNet();$('netBtns').hidden=false;}});}
+function netDiag(){const el=$('netDiag');if(!el)return;if(!NET||!NET.ch){el.textContent='';return;}let n=0,h=0;try{const st=NET.ch.presenceState();for(const k in st){n++;if(st[k].some(x=>x.role==='host'))h++;}}catch(e){}
+  el.textContent=(NET.subOK?'🟢 Server connected':'🟡 Connecting to server…')+(NET.subOK?' · 👥 '+n+' in room'+(NET.role==='guest'?(h?' · room found ✓':' · waiting for the room…'):''):'')+' · v3';}
 function leaveNet(){if(!NET)return;const n=NET;NET=null;clearInterval(n.beacon);clearInterval(n.hi);try{n.ch&&n.sb.removeChannel(n.ch);}catch(e){}}
 function netLost(){const was=phase;leaveNet();banner('FRIEND LEFT','The connection was lost');setTimeout(()=>{if(phase===was||phase==='fight'||phase==='count'||phase==='result')openMap();},1500);}
 function netBegin(cfgs){NET.cfgs=cfgs;NET.ev=[];NET.rin={l:0,r:0};mode='net';stage=null;audio();
