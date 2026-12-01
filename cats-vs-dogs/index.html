@@ -208,6 +208,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 #controls.nomove .pad:first-child{visibility:hidden;}
 .ctl.jumpb{--s:clamp(70px,24vh,112px);background:radial-gradient(circle at 50% 40%,#fff3a8,var(--sun) 60%,#e5a400);}
 .jumpb span{font-family:var(--display);font-size:calc(var(--s)*.26);color:var(--ink);}
+#loadMsg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translateX(-50%);background:var(--ink);color:#fff;font-family:var(--display);font-size:14px;padding:3px 12px;border-radius:999px;z-index:5;pointer-events:none;}
 </style>
 
 <div id="stage">
@@ -234,6 +235,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
     <div class="pad" id="atkPad"></div>
   </div>
 
+  <div id="loadMsg">Loading 0%</div>
   <div id="banner"></div><div id="bannerSub"></div>
 
   <!-- 1. Title: choose cat or dog -->
@@ -328,9 +330,10 @@ function breedBody(kind,br,bodyIdx){const BM=BREED_MOD[br],B0=BODIES[bodyIdx]||B
 const POSE_FOR={slash:'scratch',jump:'jump',bite:'bite',hiss:'hiss',bark:'bark',charge:'charge'};
 const ICONS=['atk_cat_slash','atk_cat_jump','atk_cat_bite','atk_cat_hiss','atk_dog_bite','atk_dog_bark','atk_dog_charge'];
 const IMG={}, WHITE={};
-function load(key,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IMG[key]=i;r();};i.onerror=()=>r();i.src=src;});}
+let nLoad=0,nDone=0;function load(key,src){nLoad++;return new Promise(r=>{const i=new Image();const fin=()=>{nDone++;loadMsg();r();};i.onload=()=>{IMG[key]=i;fin();};i.onerror=fin;i.src=src;});}
+function loadMsg(){const el=document.getElementById('loadMsg');if(!el)return;const k=Math.round(nDone/nLoad*100);el.textContent='Loading '+k+'%';el.hidden=nDone>=nLoad;}
 const loads=[load('arena','assets/arena.webp'),load('fish','assets/ui/fish.webp'),load('bone','assets/ui/bone.webp'),load('box','assets/ui/box.webp')];
-for(const k in META) loads.push(load(k,'assets/sprites/'+k+'.webp'));
+for(const k of Object.keys(META).sort((a,b)=>b.endsWith('_stand')-a.endsWith('_stand'))) loads.push(load(k,'assets/sprites/'+k+'.webp'));
 for(const k of ICONS) loads.push(load(k,'assets/ui/'+k+'.webp'));
 loads.push(load('street','assets/run/street.webp'),load('beach','assets/arena_beach.webp'),load('roofbg','assets/arena_roof.webp'));
 for(const k of ['tree','house','shed','trash','fence','mailbox','car','boxes','bush','puddle']) loads.push(load('o_'+k,'assets/run/'+k+'.webp'));
@@ -365,7 +368,7 @@ function skin(breed,ci){const key=breed+ci;if(recolorCache[key])return recolorCa
   if(breed===kind){for(const k of ICONS)if(k.includes('_'+kind+'_')&&IMG[k]){const c=recolorImg(IMG[k],kind,col);set[k]=c;set[k+'_url']=c.toDataURL();}}
   else for(const [n,icon] of KIND[kind].buttons)if(icon)set[icon+'_url']=poseIcon(set[breed+'_'+POSE_FOR[n]],kind);
   set.portrait=headUrl(set[breed+'_stand'],kind);
-  return recolorCache[key]=set;}
+  const complete=Object.keys(META).every(k=>!k.startsWith(breed+'_')||IMG[k]);if(complete)recolorCache[key]=set;return set;}
 
 /* ---------------- body shapes ---------------- */
 const BODIES=[
@@ -1026,10 +1029,10 @@ let resPose=null;const rcv=$('resCv'),rctx=rcv.getContext('2d');
 function renderRes(now){if(phase!=='result'||!resPose||$('result').hidden)return;rctx.clearRect(0,0,300,200);drawFighter(rctx,resPose,now/1000,150,192,.75*resPose.B.sc);}
 function toTitle(){phase='title';G=null;MG=null;['result','pause','design','map'].forEach(id=>$(id).hidden=true);$('title').hidden=false;$('hud').hidden=true;$('pauseBtn').hidden=true;$('controls').classList.remove('on');}
 function setPause(p){if(phase!=='fight'&&phase!=='count'&&phase!=='mg')return;paused=p;$('pause').hidden=!p;input.left=input.right=false;}
-document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{audio();sfx('tap');ready.then(()=>openDesigner(c.dataset.k));}));
+document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{audio();sfx('tap');openDesigner(c.dataset.k);ready.then(()=>{if(phase==='design')refreshDesigner();});}));
 $('backBtn').addEventListener('click',toTitle);
 $('randBtn').addEventListener('click',()=>{player.breed=pick(BREEDS[player.kind]).id;buildSwatches();sfx('tap');refreshDesigner();});
-$('fightBtn').addEventListener('click',()=>{audio();$('nameIn').blur();try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}ready.then(openMap);});
+$('fightBtn').addEventListener('click',()=>{audio();$('nameIn').blur();try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}openMap();});
 $('againBtn').addEventListener('click',()=>{audio();if(MG)mgStart(MG.a,MG.i);else newMatch();});
 $('nextBtn').addEventListener('click',()=>{audio();let {a,i}=stage;i++;if(i>=STAGES){a++;i=0;}startStage(a,i);});
 $('mapBtn').addEventListener('click',()=>{audio();openMap();});
