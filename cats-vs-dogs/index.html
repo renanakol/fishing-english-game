@@ -274,7 +274,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
     <div class="panel mapp">
       <div class="maphead"><h1 class="mt">WORLD MAP</h1><span class="small" id="mapSub"></span></div>
       <div class="arenas" id="arenas"></div>
-      <div class="row acts"><button class="pill alt" id="mapBack">Back</button><button class="pill" id="quickBtn">Quick fight</button></div>
+      <div class="row acts"><button class="pill alt" id="mapBack">Back</button><button class="pill" id="quickBtn">Quick fight</button><button class="pill alt" id="unlockBtn">🔓 Open all</button></div>
     </div>
   </div>
 
@@ -1033,6 +1033,7 @@ $('againBtn').addEventListener('click',()=>{audio();if(MG)mgStart(MG.a,MG.i);els
 $('nextBtn').addEventListener('click',()=>{audio();let {a,i}=stage;i++;if(i>=STAGES){a++;i=0;}startStage(a,i);});
 $('mapBtn').addEventListener('click',()=>{audio();openMap();});
 $('mapBack').addEventListener('click',()=>{audio();openDesigner();});
+$('unlockBtn').addEventListener('click',()=>{audio();sfx('box');prog.done=ARENAS.length*STAGES;saveProg();openMap();});
 $('quickBtn').addEventListener('click',()=>{audio();mode='quick';stage=null;ready.then(newMatch);});
 $('editBtn').addEventListener('click',()=>{G=null;MG=null;$('map').hidden=true;$('hud').hidden=true;$('pauseBtn').hidden=true;openDesigner();});
 
