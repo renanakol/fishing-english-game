@@ -751,7 +751,7 @@ function updateHUD(force){if(!G)return;const me=G.me,cp=G.cpu;
 /* ---------------- render ---------------- */
 function poseOf(f){const K=f.K;
   switch(f.state){
-    case 'walk': return f.shockT>0?K.stun:Math.floor(f.walkT*7)%2?K.walk:K.idle;
+    case 'walk': if(f.run)return Math.floor(f.walkT*9)%2?K.walk:(f.kind==='dog'?'charge':'jump');return f.shockT>0?K.stun:Math.floor(f.walkT*7)%2?K.walk:K.idle;
     case 'attack': return f.t<f.atk.wind?K.idle:f.atk.pose;
     case 'jump': return 'jump';
     case 'hurt': return f.hurtPose||K.hit;
@@ -774,7 +774,7 @@ function drawFighter(c,f,t,gx,gy,baseSc){
   if(f.roll&&f.state==='attack'&&f.atk&&f.atk.dash&&f.t>f.atk.wind){rot=Math.sin(t*45)*.25;oy=-Math.abs(Math.sin(t*30))*25;}else if(f.roll&&f.state!=='attack')f.roll=false;
   else if(f.state==='win'){oy=-Math.abs(Math.sin(t*6))*30;}
   if(f.shake>0)ox+=rand(-7,7);
-  const hgt=-f.y,k=Math.max(.4,1-hgt/600);c.fillStyle='rgba(40,20,70,.28)';c.beginPath();c.ellipse(gx,gy+4,m.w*.38*sc*sx*k,14*sc*k,0,0,Math.PI*2);c.fill();
+  const hgt=-f.y,k=Math.max(.4,1-hgt/600);if(!f.noShadow){c.fillStyle='rgba(40,20,70,.28)';c.beginPath();c.ellipse(gx,gy+4,m.w*.38*sc*sx*k,14*sc*k,0,0,Math.PI*2);c.fill();}
   c.save();c.translate(gx+ox,gy+f.y+oy);c.rotate(rot);c.scale(f.face*sc*sx,sc*sy);
   if(f.giant>0){c.shadowColor='#ff6fd8';c.shadowBlur=30;}
   if(f.rage>0){c.shadowColor='#ff3030';c.shadowBlur=26;}
@@ -874,16 +874,16 @@ const OBJ={trash:{h:115,kind:'hit'},bush:{h:90,kind:'hit'},boxes:{h:120,kind:'hi
 const MGCFG={run:[{t:200,sp:560,press:0},{t:300,sp:630,press:10},{t:400,sp:700,press:20}],
   catch:[{t:12,fall:1,haz:.22},{t:16,fall:1.2,haz:.3},{t:20,fall:1.4,haz:.38}],
   roof:[{t:180,sp:520},{t:260,sp:590},{t:350,sp:660}]};
-const PX=()=>VW*.32, RG=()=>VH*.745;
+const PX=()=>VW*.4, RG=()=>VH*.745;
 function mgComic(txt,x,y,color,size=1,life=.8){MG.texts.push({txt,x:clamp(x,160,VW-160),y,color,size,life,t:0,rot:rand(-.15,.15)});}
 function mgBurst(x,y,color,n=10){for(let i=0;i<n;i++){const a=rand(0,6.28),v=rand(150,420);MG.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-200,life:rand(.4,.8),t:0,color,r:rand(8,15)});}}
 function buildMgControls(type){const c=$('controls');c.classList.add('on');c.classList.toggle('nomove',type!=='catch');const pad=$('atkPad');pad.innerHTML='';for(const k in btnEls)delete btnEls[k];
   if(type!=='catch'){const b=document.createElement('button');b.className='ctl jumpb';b.setAttribute('aria-label','Jump');b.innerHTML='<span>JUMP</span>';
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();b.classList.add('down');setTimeout(()=>b.classList.remove('down'),120);mgJump();});pad.appendChild(b);}}
 function mgStart(a,i){const A=ARENAS[a],type=A.game,c=MGCFG[type][i];G=null;
-  const P=makeFighter(player,VW/2,1,false);
+  const P=makeFighter(player,VW/2,1,false);if(type!=='catch'){P.run=true;P.noShadow=true;}
   MG={type,a,i,c,P,t:0,count:3.2,over:false,dist:0,score:0,hits:0,lives:3,ph:0,vy:0,jumps:0,sup:0,inv:0,slowT:0,gap:560,obs:[],food:[],plats:[],items:[],texts:[],parts:[],next:500,spawnT:1,time:40};
-  if(type==='run'){const other=player.kind==='cat'?'dog':'cat';MG.giant=makeFighter({kind:other,breed:other==='dog'?'dog':'mainecoon',color:0,body:2,name:'GIANT'},0,1,true);}
+  if(type==='run'){const other=player.kind==='cat'?'dog':'cat';MG.giant=makeFighter({kind:other,breed:other==='dog'?'dog':'mainecoon',color:0,body:2,name:'GIANT'},0,1,true);MG.giant.run=true;MG.giant.noShadow=true;}
   if(type==='roof'){MG.plats=[{x:-300,w:VW*.75+300,top:320,seed:7}];MG.ph=MG.sup=320;}
   phase='mg';paused=false;['title','design','result','pause','map'].forEach(id=>$(id).hidden=true);$('hud').hidden=true;$('pauseBtn').hidden=false;
   buildMgControls(type);
@@ -980,7 +980,7 @@ function bar(x,y,w,h,k,col){ctx.save();ctx.fillStyle='#3b2457';ctx.strokeStyle='
   if(k>0){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect?ctx.roundRect(x+4,y+4,(w-8)*Math.min(1,k),h-8,(h-8)/2):ctx.rect(x+4,y+4,(w-8)*Math.min(1,k),h-8);ctx.fill();}ctx.restore();}
 function mgRender(now){const M=MG,t=now/1000,P=M.P;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#2a1846';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S,0,0,S,0,0);
   const street=M.type==='run',roof=M.type==='roof';
-  if(street){const bg=IMG.street;if(bg){const s2=VH/bg.height,w=bg.width*s2,off=-(M.dist%w);for(let x=off;x<VW;x+=w-1)ctx.drawImage(bg,x,0,w,VH);}
+  if(street){const bg=IMG.street;if(bg){const s2=VH/bg.height,w=bg.width*s2,off=-(M.dist%w);const n0=Math.floor(M.dist/w);for(let x=off,n=n0;x<VW;x+=w-1,n++){if(n%2){ctx.save();ctx.translate(x+w,0);ctx.scale(-1,1);ctx.drawImage(bg,0,0,w,VH);ctx.restore();}else ctx.drawImage(bg,x,0,w,VH);}}
     for(const o of M.obs){const im=IMG['o_'+o.type];if(im)ctx.drawImage(im,o.x,RG()+12-o.dh,o.w,o.dh);}}
   else drawCover(roof?IMG.roofbg:IMG.beach,roof?-((M.dist*.03)%60):0);
   if(roof)for(const q of M.plats){const y=VH-q.top;ctx.fillStyle=['#c9a98a','#9f86b8','#d0a878','#b3928a'][q.seed%4];ctx.fillRect(q.x,y,q.w,VH-y+10);
@@ -992,10 +992,10 @@ function mgRender(now){const M=MG,t=now/1000,P=M.P;ctx.setTransform(1,0,0,1,0,0)
   if(M.type==='catch')for(const it of M.items){if(it.type==='food'&&food){const s2=.4;ctx.save();ctx.translate(it.x,it.y);ctx.rotate(Math.sin(it.rot)*.4);ctx.drawImage(food,-food.width*s2/2,-food.height*s2/2,food.width*s2,food.height*s2);ctx.restore();}
     else if(it.type==='star')drawStar(ctx,it.x,it.y,34,'#ffd23f');
     else{ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);ctx.fillStyle='#7a4a26';ctx.strokeStyle='#1d1230';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,0,36,0,6.28);ctx.fill();ctx.stroke();ctx.fillStyle='#3a2210';for(const a of [0,2.1,4.2]){ctx.beginPath();ctx.arc(Math.cos(a)*14,Math.sin(a)*14,6,0,6.28);ctx.fill();}ctx.restore();}}
-  if(street&&M.giant){ctx.imageSmoothingQuality='high';drawFighter(ctx,M.giant,t,PX()-M.gap-130,RG(),scaleOf(M.giant)*1.6);}
+  if(street&&M.giant){ctx.imageSmoothingQuality='high';const gs=scaleOf(M.giant)*1.15,hw=(META[M.giant.breed+'_walk']||{w:260}).w*gs*.5,me=(META[P.breed+'_walk']||{w:240}).w*scaleOf(P)*.62*.5,danger=clamp(1-(M.gap-120)/520,0,1),far=hw+20,near=PX()-me-hw*.7;drawFighter(ctx,M.giant,t,far+(near-far)*danger,RG(),gs);}
   if(!(M.inv>0&&!M.over&&Math.floor(t*12)%2)){
     if(M.type==='catch'){P.y=0;drawFighter(ctx,P,t,P.x,groundY,scaleOf(P));}
-    else{const base=street?RG():VH,s2=Math.max(M.sup,0);P.y=M.sup>-1000?-(M.ph-s2):0;drawFighter(ctx,P,t,PX(),M.sup>-1000?base-s2:base-M.ph,scaleOf(P)*.85);}}
+    else{const base=street?RG():VH,s2=Math.max(M.sup,0);P.y=M.sup>-1000?-(M.ph-s2):0;drawFighter(ctx,P,t,PX(),M.sup>-1000?base-s2:base-M.ph,scaleOf(P)*.62);}}
   for(const q of M.parts){ctx.globalAlpha=1-q.t/q.life;drawStar(ctx,q.x,q.y,q.r,q.color);}ctx.globalAlpha=1;
   for(const x of M.texts)drawText(x);
   // HUD
