@@ -918,23 +918,27 @@ async function netOpen(role,code){
   const myNet=NET;
   ch.subscribe(st=>{if(NET!==myNet)return;
     if(st==='SUBSCRIBED'){ch.track({role});
-      if(role==='host'){$('netShow').hidden=false;$('netShow').textContent=code;netStatus('Tell your friend this code. Waiting for them to join…');}
-      else{netStatus('Joining room '+code+'…');const hi=()=>{if(NET===myNet&&!NET.peer)netSend({k:'hello',cfg:cfgOf()});};hi();setTimeout(hi,1500);
-        setTimeout(()=>{if(NET===myNet&&!NET.peer){netStatus('No room with code '+code+'. Check the code and try again.');leaveNet();$('netBtns').hidden=false;}},7000);}}
+      if(role==='host'){$('netShow').hidden=false;$('netShow').textContent=code;netStatus('Tell your friend this code. Keep this screen open until they join!');
+        clearInterval(myNet.beacon);myNet.beacon=setInterval(()=>{if(NET===myNet&&!NET.peer)netSend({k:'room'});},1500);}
+      else if(!myNet.tries){netStatus('Joining room '+code+'… (make sure your friend still has the code on screen)');myNet.tries=1;
+        const hi=()=>{if(NET===myNet&&!NET.peer)netSend({k:'hello',id:myNet.id,cfg:cfgOf()});};hi();myNet.hi=setInterval(hi,1500);
+        setTimeout(()=>{if(NET===myNet&&!NET.peer){netStatus('Could not find room '+code+'. Check the code, and ask your friend to keep the game open on the room screen.');leaveNet();$('netBtns').hidden=false;}},40000);}}
     else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){netStatus('Could not connect. Online play works in the installed app version (Netlify), with internet.');leaveNet();$('netBtns').hidden=false;}});}
-function leaveNet(){if(!NET)return;const n=NET;NET=null;try{n.ch&&n.sb.removeChannel(n.ch);}catch(e){}}
+function leaveNet(){if(!NET)return;const n=NET;NET=null;clearInterval(n.beacon);clearInterval(n.hi);try{n.ch&&n.sb.removeChannel(n.ch);}catch(e){}}
 function netLost(){const was=phase;leaveNet();banner('FRIEND LEFT','The connection was lost');setTimeout(()=>{if(phase===was||phase==='fight'||phase==='count'||phase==='result')openMap();},1500);}
 function netBegin(cfgs){NET.cfgs=cfgs;NET.ev=[];NET.rin={l:0,r:0};mode='net';stage=null;audio();
   ready.then(()=>{if(!NET)return;newMatch();G.me.ai=null;G.cpu.ai=null;
     const host=NET.role==='host';$('nL').textContent=(host?'YOU · ':'')+G.me.name;$('nR').textContent=(host?'':'YOU · ')+G.cpu.name;});}
 function netMsg(m){if(!NET)return;
   if(NET.role==='host'){
-    if(m.k==='hello'&&!NET.peer){NET.peer=true;const cfgs={host:cfgOf(),guest:m.cfg};netSend({k:'start',cfgs});netBegin(cfgs);}
+    if(m.k==='hello'&&!NET.peer){NET.peer=true;NET.guestId=m.id;const cfgs={host:cfgOf(),guest:m.cfg};netSend({k:'start',cfgs});netBegin(cfgs);}
+    else if(m.k==='hello'&&NET.peer&&m.id===NET.guestId&&NET.cfgs)netSend({k:'start',cfgs:NET.cfgs});
     else if(m.k==='in')NET.rin={l:m.l?1:0,r:m.r?1:0};
     else if(m.k==='atk'&&G&&phase==='fight'){m.n==='sp'?special(G.cpu):tryAttack(G.cpu,m.n);}
     else if(m.k==='again'&&phase==='result')netRematch();
   }else{
-    if(m.k==='start'){NET.peer=true;netBegin(m.cfgs);}
+    if(m.k==='room'){if(!NET.peer)netSend({k:'hello',id:NET.id,cfg:cfgOf()});}
+    else if(m.k==='start'){if(NET.peer&&(phase==='count'||phase==='fight'))return;NET.peer=true;clearInterval(NET.hi);netBegin(m.cfgs);}
     else if(m.k==='s'&&G)applySnap(m);
     else if(m.k==='end'&&G)netResult(m);
   }}
