@@ -124,8 +124,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .seg{display:flex;flex-wrap:wrap;gap:6px;}
 .seg button{border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font-size:clamp(12px,3.4vh,16px);padding:4px 10px;box-shadow:0 3px 0 var(--ink);}
 .seg button.sel{background:var(--sun);}
-.breeds button{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 6px;font-size:clamp(10px,2.6vh,13px);}
-.breeds img{height:clamp(20px,6vh,32px);}
+.breeds button{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 8px;font-size:clamp(11px,3vh,15px);}
+.breeds img{height:clamp(30px,10vh,52px);}
 .dstats{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:clamp(10px,2.8vh,13px);font-weight:700;}
 .dstats u{display:block;height:8px;border-radius:9px;background:rgba(29,18,48,.15);overflow:hidden;text-decoration:none;}
 .dstats u i{display:block;height:100%;background:var(--ink);border-radius:9px;transition:width .25s;}
@@ -149,12 +149,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
     <div class="side l"><div class="portrait" id="pL"></div><div class="barwrap">
       <div class="nm"><div class="name outl" id="nL">CAT</div><div class="wins" id="wL"><i></i><i></i></div></div>
       <div class="bar"><b id="gL"></b><i id="hL"></i></div>
-      <div class="pow" id="powL"><img id="fL" src="assets/ui/fish.png" alt=""><div class="segs"></div></div></div></div>
+      <div class="pow" id="powL"><img id="fL" src="assets/ui/fish.webp" alt=""><div class="segs"></div></div></div></div>
     <div id="mid"><div id="round" class="outl">ROUND 1</div><div id="timer">45</div></div>
     <div class="side r"><div class="portrait" id="pR"></div><div class="barwrap">
       <div class="nm"><div class="name outl" id="nR">DOG</div><div class="wins" id="wR"><i></i><i></i></div></div>
       <div class="bar"><b id="gR"></b><i id="hR"></i></div>
-      <div class="pow" id="powR"><img id="fR" src="assets/ui/bone.png" alt=""><div class="segs"></div></div></div></div>
+      <div class="pow" id="powR"><img id="fR" src="assets/ui/bone.webp" alt=""><div class="segs"></div></div></div></div>
   </div>
   <button id="pauseBtn" aria-label="Pause" hidden>❚❚</button>
 
@@ -170,12 +170,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 
   <!-- 1. Title: choose cat or dog -->
   <div class="ov dim" id="title">
-    <img class="logo" src="assets/ui/logo.png" alt="Cats vs Dogs">
+    <img class="logo" src="assets/ui/logo.webp" alt="Cats vs Dogs">
     <div class="pick">
       <h2 class="h2">Who do you want to be?</h2>
       <div class="cards">
-        <button class="card cat" data-k="cat"><img src="assets/sprites/cat_stand.png" alt=""><span class="cn">Cat</span><span class="tag">fast · jumps · scratches</span></button>
-        <button class="card dog" data-k="dog"><img src="assets/sprites/dog_stand.png" alt=""><span class="cn">Dog</span><span class="tag">strong · barks · charges</span></button>
+        <button class="card cat" data-k="cat"><img src="assets/sprites/cat_stand.webp" alt=""><span class="cn">Cat</span><span class="tag">fast · jumps · scratches</span></button>
+        <button class="card dog" data-k="dog"><img src="assets/sprites/dog_stand.webp" alt=""><span class="cn">Dog</span><span class="tag">strong · barks · charges</span></button>
       </div>
       <div class="hint">Next: design your own fighter!</div>
     </div>
@@ -190,13 +190,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
     </div>
     <div class="panel opts">
       <div class="lbl">Breed</div><div class="seg breeds" id="breeds"></div>
-      <div class="lbl" id="furLbl">Fur color</div><div class="sw" id="swatches"></div>
-      <div class="lbl">Body</div><div class="seg" id="bodies"></div>
+      <div class="sw" id="swatches" hidden></div><div id="furLbl" hidden></div><div class="seg" id="bodies" hidden></div>
       <div class="dstats" id="dStats"></div>
       <div class="row" style="justify-content:space-between;margin-top:auto">
         <button class="pill alt" id="backBtn">Back</button>
         <button class="pill alt" id="randBtn">🎲 Random</button>
-        <button class="imgbtn" id="fightBtn" aria-label="Fight"><img src="assets/ui/btn_play.png" alt=""></button>
+        <button class="imgbtn" id="fightBtn" aria-label="Fight"><img src="assets/ui/btn_play.webp" alt=""></button>
       </div>
     </div>
   </div>
@@ -206,10 +205,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
     <div class="panel">
       <h1 id="resTitle">YOU WIN!</h1>
       <canvas id="resCv" width="300" height="200" style="height:clamp(60px,22vh,140px)"></canvas>
-      <div class="stars" id="resStars"><img src="assets/ui/star.png" alt=""><img src="assets/ui/star.png" alt=""><img src="assets/ui/star.png" alt=""></div>
+      <div class="stars" id="resStars"><img src="assets/ui/star.webp" alt=""><img src="assets/ui/star.webp" alt=""><img src="assets/ui/star.webp" alt=""></div>
       <p id="resText"></p>
       <div class="row">
-        <button class="imgbtn" id="againBtn" aria-label="Play again"><img src="assets/ui/btn_play.png" alt=""></button>
+        <button class="imgbtn" id="againBtn" aria-label="Play again"><img src="assets/ui/btn_play.webp" alt=""></button>
         <button class="pill alt" id="editBtn">Edit fighter</button>
         <button class="pill alt" id="menuBtn">Menu</button>
       </div>
@@ -251,9 +250,9 @@ const POSE_FOR={slash:'scratch',jump:'jump',bite:'bite',hiss:'hiss',bark:'bark',
 const ICONS=['atk_cat_slash','atk_cat_jump','atk_cat_bite','atk_cat_hiss','atk_dog_bite','atk_dog_bark','atk_dog_charge'];
 const IMG={}, WHITE={};
 function load(key,src){return new Promise(r=>{const i=new Image();i.onload=()=>{IMG[key]=i;r();};i.onerror=()=>r();i.src=src;});}
-const loads=[load('arena','assets/arena.jpg'),load('fish','assets/ui/fish.png'),load('bone','assets/ui/bone.png'),load('box','assets/ui/box.png')];
-for(const k in META) loads.push(load(k,'assets/sprites/'+k+'.png'));
-for(const k of ICONS) loads.push(load(k,'assets/ui/'+k+'.png'));
+const loads=[load('arena','assets/arena.webp'),load('fish','assets/ui/fish.webp'),load('bone','assets/ui/bone.webp'),load('box','assets/ui/box.webp')];
+for(const k in META) loads.push(load(k,'assets/sprites/'+k+'.webp'));
+for(const k of ICONS) loads.push(load(k,'assets/ui/'+k+'.webp'));
 const ready=Promise.all(loads).then(()=>{for(const k in META){const i=IMG[k];if(!i)continue;const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);WHITE[k]=c;}});
 
 /* ---------------- fur colors (recolor the drawings) ---------------- */
@@ -355,7 +354,7 @@ function resize(){DPR=Math.min(window.devicePixelRatio||1,2.5);const w=cv.client
 window.addEventListener('resize',resize);
 
 let G=null, player={kind:'cat',breed:'cat',color:0,body:2,name:''}, paused=false, phase='title';
-Object.assign(player,store.get('cvd-fighter',{}));if(BREED_KIND[player.breed]!==player.kind)player.breed=player.kind;
+Object.assign(player,store.get('cvd-fighter',{}));player.color=0;player.body=2;if(BREED_KIND[player.breed]!==player.kind)player.breed=player.kind;
 function makeFighter(cfg,x,face,isAI){const K=KIND[cfg.kind],br=BREED_KIND[cfg.breed]===cfg.kind?cfg.breed:cfg.kind,B=breedBody(cfg.kind,br,cfg.body),hp=Math.round(K.hp*B.hp);
   return{kind:cfg.kind,breed:br,K,B,skin:skin(br,cfg.color),name:(cfg.name||K.name).toUpperCase(),x,y:0,vx:0,vy:0,face,hp,maxhp:hp,ghost:hp,power:0,state:'idle',t:0,atk:null,atkName:'',hitDone:false,
   cds:{},giant:0,speedUp:0,flash:0,shake:0,ai:isAI?{think:0,move:0}:null,pounced:false,walkT:0,stunT:0,combo:0,comboT:0,wins:0};}
@@ -364,11 +363,11 @@ const scaleOf=f=>f.K.scale*f.B.sc;
 /* ---------------- match / rounds ---------------- */
 function newMatch(){
   const other=player.kind==='cat'?'dog':'cat';
-  const cpuBreed=pick(BREEDS[other]).id;const cpuCfg={kind:other,breed:cpuBreed,color:Math.floor(Math.random()*COLORS[cpuBreed].length),body:Math.floor(Math.random()*BODIES.length),name:pick(CPU_NAMES[other])};
+  const cpuBreed=pick(BREEDS[other]).id;const cpuCfg={kind:other,breed:cpuBreed,color:0,body:2,name:pick(CPU_NAMES[other])};
   G={round:1,me:makeFighter(player,0,1,false),cpu:makeFighter(cpuCfg,0,-1,true)};
   $('pL').style.backgroundImage=`url(${G.me.skin.portrait})`;$('pR').style.backgroundImage=`url(${G.cpu.skin.portrait})`;
   $('nL').textContent=G.me.name;$('nR').textContent=G.cpu.name;
-  $('fL').src=`assets/ui/${KIND[player.kind].food}.png`;$('fR').src=`assets/ui/${KIND[other].food}.png`;
+  $('fL').src=`assets/ui/${KIND[player.kind].food}.webp`;$('fR').src=`assets/ui/${KIND[other].food}.webp`;
   buildButtons();
   ['title','design','result','pause'].forEach(id=>$(id).hidden=true);
   $('hud').hidden=false;$('pauseBtn').hidden=false;$('controls').classList.add('on');
@@ -650,7 +649,7 @@ function openDesigner(kind){
   phase='design';['title','result','pause'].forEach(id=>$(id).hidden=true);$('design').hidden=false;
   $('prevPanel').classList.toggle('dog',player.kind==='dog');
   $('nameIn').value=player.name||'';$('nameIn').placeholder=player.kind==='cat'?'Cat name':'Dog name';
-  const br=$('breeds');br.innerHTML='';BREEDS[player.kind].forEach(B=>{const b=document.createElement('button');b.innerHTML=`<img src="assets/sprites/${B.id}_stand.png" alt="">${B.n}`;b.dataset.id=B.id;b.onclick=()=>{if(player.breed!==B.id){player.breed=B.id;player.color=0;sfx('tap');buildSwatches();refreshDesigner();}};br.appendChild(b);});
+  const br=$('breeds');br.innerHTML='';BREEDS[player.kind].forEach(B=>{const b=document.createElement('button');b.innerHTML=`<img src="assets/sprites/${B.id}_stand.webp" alt="">${B.n}`;b.dataset.id=B.id;b.onclick=()=>{if(player.breed!==B.id){player.breed=B.id;player.color=0;sfx('tap');buildSwatches();refreshDesigner();}};br.appendChild(b);});
   buildSwatches();
   const bd=$('bodies');bd.innerHTML='';BODIES.forEach((B,i)=>{const b=document.createElement('button');b.textContent=B.n;b.onclick=()=>{player.body=i;sfx('tap');refreshDesigner();};bd.appendChild(b);});
   requestAnimationFrame(()=>{sizePrev();});
@@ -695,7 +694,7 @@ function toTitle(){phase='title';G=null;['result','pause','design'].forEach(id=>
 function setPause(p){if(phase!=='fight'&&phase!=='count')return;paused=p;$('pause').hidden=!p;input.left=input.right=false;}
 document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{audio();sfx('tap');ready.then(()=>openDesigner(c.dataset.k));}));
 $('backBtn').addEventListener('click',toTitle);
-$('randBtn').addEventListener('click',()=>{player.breed=pick(BREEDS[player.kind]).id;buildSwatches();player.color=Math.floor(Math.random()*COLORS[player.breed].length);player.body=Math.floor(Math.random()*BODIES.length);sfx('tap');refreshDesigner();});
+$('randBtn').addEventListener('click',()=>{player.breed=pick(BREEDS[player.kind]).id;buildSwatches();sfx('tap');refreshDesigner();});
 $('fightBtn').addEventListener('click',()=>{audio();$('nameIn').blur();try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}ready.then(newMatch);});
 $('againBtn').addEventListener('click',()=>{audio();newMatch();});
 $('editBtn').addEventListener('click',()=>{G=null;$('hud').hidden=true;$('pauseBtn').hidden=true;openDesigner();});
