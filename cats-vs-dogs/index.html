@@ -214,6 +214,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .netcode{font-family:var(--display);font-size:clamp(40px,16vh,90px);letter-spacing:.18em;color:var(--plum);background:#fff;border:5px solid var(--ink);border-radius:20px;padding:0 20px;box-shadow:0 5px 0 var(--ink);}
 #netCode{font-family:var(--display);font-size:clamp(18px,5vh,26px);width:5.2em;text-align:center;letter-spacing:.15em;border:4px solid var(--ink);border-radius:999px;padding:3px 10px;background:#fff;color:var(--ink);text-transform:uppercase;}
 .or{font-weight:700;opacity:.6;}
+
+html.nf #controls .pad:last-child{margin-bottom:52px;}
+html.nf .ov{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 58px);}
 </style>
 
 <div id="stage">
@@ -269,9 +272,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
       <div class="power-card" id="pCard"></div>
       <div class="dstats" id="dStats" hidden></div>
       <div class="row acts">
-        <button class="pill alt" id="backBtn">Back</button>
-        <button class="pill alt" id="randBtn">🎲 Random</button>
         <button class="imgbtn" id="fightBtn" aria-label="Fight"><img src="assets/ui/btn_play.webp" alt=""></button>
+        <button class="pill alt" id="randBtn">🎲 Random</button>
+        <button class="pill alt" id="backBtn">Back</button>
       </div>
     </div>
   </div>
@@ -333,6 +336,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
+if(/netlify\.app$/.test(location.hostname))document.documentElement.classList.add('nf');
 const cv=$('cv'), ctx=cv.getContext('2d');
 const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
