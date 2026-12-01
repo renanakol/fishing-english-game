@@ -992,7 +992,7 @@ function mgRender(now){const M=MG,t=now/1000,P=M.P;ctx.setTransform(1,0,0,1,0,0)
   if(M.type==='catch')for(const it of M.items){if(it.type==='food'&&food){const s2=.4;ctx.save();ctx.translate(it.x,it.y);ctx.rotate(Math.sin(it.rot)*.4);ctx.drawImage(food,-food.width*s2/2,-food.height*s2/2,food.width*s2,food.height*s2);ctx.restore();}
     else if(it.type==='star')drawStar(ctx,it.x,it.y,34,'#ffd23f');
     else{ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);ctx.fillStyle='#7a4a26';ctx.strokeStyle='#1d1230';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,0,36,0,6.28);ctx.fill();ctx.stroke();ctx.fillStyle='#3a2210';for(const a of [0,2.1,4.2]){ctx.beginPath();ctx.arc(Math.cos(a)*14,Math.sin(a)*14,6,0,6.28);ctx.fill();}ctx.restore();}}
-  if(street&&M.giant)ctx.imageSmoothingQuality='high';drawFighter(ctx,M.giant,t,PX()-M.gap-130,RG(),scaleOf(M.giant)*1.6);
+  if(street&&M.giant){ctx.imageSmoothingQuality='high';drawFighter(ctx,M.giant,t,PX()-M.gap-130,RG(),scaleOf(M.giant)*1.6);}
   if(!(M.inv>0&&!M.over&&Math.floor(t*12)%2)){
     if(M.type==='catch'){P.y=0;drawFighter(ctx,P,t,P.x,groundY,scaleOf(P));}
     else{const base=street?RG():VH,s2=Math.max(M.sup,0);P.y=M.sup>-1000?-(M.ph-s2):0;drawFighter(ctx,P,t,PX(),M.sup>-1000?base-s2:base-M.ph,scaleOf(P)*.85);}}
