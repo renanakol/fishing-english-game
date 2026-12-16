@@ -462,8 +462,8 @@ function renderSheet(){
     c.look=CHAR.fix(c.look);const who=CHAR.BY[c.look.k];
     if(CHAR.isDoll(c.look)){const d=c.look.d,t=sheetSt.dtab||'hair',cat=DOLL.CATS.find(x=>x.k===t),col=DOLL.COLS[t];sheetSt.dtab=t;
       head=`<b>מלתחה</b><div class="tabs">${DOLL.CATS.map(x=>`<button data-dtab="${x.k}" class="${x.k===t?'on':''}">${x.n}</button>`).join('')}<button data-dice="1" class="dice">הפתעה!</button></div>`;
-      body=(col?`<div class="row dcol"><span>${col[1]}</span>${col[2].map(([v,n,bg])=>`<button class="sw${(d[col[0]]||col[2][0][0])===v?' on':''}" style="background:${bg}" data-dk="${col[0]}" data-dv="${v}" aria-label="${n}"></button>`).join('')}</div>`:'')+
-        `<div class="grid dgrid">${cat.o.map(o=>{const v=Array.isArray(o)?o[0]:o;return`<button class="tile dt${d[t]===v?' on':''}" data-dk="${t}" data-dv="${v}">${DOLL.thumb(d,t,v)}</button>`}).join('')}</div>`;
+      body=`<div class="dwrap"><div class="dprev">${DOLL.html(d,'stand')}</div><div class="dright">`+(col?`<div class="row dcol"><span>${col[1]}</span>${col[2].map(([v,n,bg])=>`<button class="sw${(d[col[0]]||col[2][0][0])===v?' on':''}" style="background:${bg}" data-dk="${col[0]}" data-dv="${v}" aria-label="${n}"></button>`).join('')}</div>`:'')+
+        `<div class="grid dgrid">${cat.o.map(o=>{const v=Array.isArray(o)?o[0]:o;return`<button class="tile dt${d[t]===v?' on':''}" data-dk="${t}" data-dv="${v}">${DOLL.thumb(d,t,v)}</button>`}).join('')}</div></div></div>`;
     }else{
     head=`<b>הבגדים של ${who.n}</b><div class="tabs"><button data-dice="1" class="dice">הפתעה!</button></div>`;
     body=`<div class="grid g1">${who.o.map((n,i)=>`<button class="tile ot${(c.look.o||0)===i?' on':''}" data-k="o" data-n="${i}" title="${n}">${charSVG({k:c.look.k,o:i})}<span>${n}</span></button>`).join('')}</div><p class="tip">נוגעים בתלבושת כדי להחליף</p>`;}
