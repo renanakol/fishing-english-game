@@ -99,7 +99,7 @@ const roomStarts=b=>{let a=0;return b.rooms.map(r=>{const s=a;a+=r.w;return s})}
 const find=id=>B()&&B().objs.find(o=>o.id===id);
 function poseOf(o){if(!o.sit)return'stand';const f=find(o.sit.f),d=f&&F[f.f],s=d&&d.seats&&d.seats[o.sit.i];return !s?'stand':s.p==='lie'?'sleep':'sit'}
 /* beds: where the pillow is (head goes there) and from where the blanket starts (it is drawn again over the sleeper) */
-const BEDS={bed:{hx:.2,hy:.34,cx:.3,ex:.37},kidsBed:{hx:.19,hy:.35,cx:.31,ex:.36}};
+const BEDS={bed:{hx:.2,hy:.34,cx:.3,ex:.4,sy:1.3,by:.826},kidsBed:{hx:.19,hy:.35,cx:.31,ex:.37,sy:1.2,by:.829}};
 function sleepSize(o){const f=find(o.sit.f),[w,h]=CHAR.size(o.look,'sleep'),k=Math.min(o.s*G,ow(f)*.8/w);return[w*k,h*k]}
 const G=1.22,GW=1.1; // how big things are next to the room: floor things and people, wall things
 const ow=o=>o.ch?(poseOf(o)==='sleep'?sleepSize(o)[0]:CHAR.size(o.look,poseOf(o))[0]*o.s*G):F[o.f].w*o.s*(F[o.f].L===1?GW:G);
@@ -130,8 +130,8 @@ function furnSVG(d,c,on,v){const p=pal(d);
 function obHTML(o){
   const p=pos(o),w=ow(o),tf=[];
   if(p.lie?p.dir<0:o.fl)tf.push('scaleX(-1)');
-  const svg=o.ch?charSVG(o.look,poseOf(o)):furnSVG(F[o.f],o.c,o.on,BEDS[o.f]&&sleeperOn(o)?'_bare':'');
-  return`<div class="ob${o.ch?' ch':''}${o.id===sel?' sel':''}${p.lie?' zz':''}" data-id="${o.id}" data-on="${o.on||0}" style="left:calc(${p.x}*var(--u));top:calc(${p.y}*var(--u));width:calc(${w}*var(--u));z-index:${o.id===sel?5000:zOf(o)}"><div class="bub"></div><div class="an"${p.lie&&p.cut<1?` style="${cutMask(p)}"`:''}><div class="tf" style="transform:${tf.join(' ')}">${svg}</div></div></div>`}
+  const svg=o.ch?charSVG(o.look,poseOf(o)):furnSVG(F[o.f],o.c,o.on,BEDS[o.f]&&B().objs.some(c=>tucked(c)&&c.sit.f===o.id)?'_bare':'');
+  return`<div class="ob${o.ch?' ch':''}${o.id===sel?' sel':''}${p.lie?' zz':''}" data-id="${o.id}" data-on="${o.on||0}" style="left:calc(${p.x}*var(--u));top:calc(${p.y}*var(--u));width:calc(${w}*var(--u));z-index:${o.id===sel?5000:zOf(o)}"><div class="bub"></div><div class="an"${p.lie&&p.cut<1&&tucked(o)?` style="${cutMask(p)}"`:''}><div class="tf" style="transform:${tf.join(' ')}">${svg}</div></div></div>`}
 function cutMask(p){const g=`linear-gradient(to ${p.dir>0?'right':'left'},#000 ${((p.cut-.04)*100).toFixed(1)}%,transparent ${((p.cut+.02)*100).toFixed(1)}%)`;return`-webkit-mask-image:${g};mask-image:${g}`}
 function roomsSVG(b){
   const W=worldW();let defs='',s='',x=0;
@@ -179,10 +179,11 @@ const elOf=id=>layer.querySelector(`[data-id="${id}"]`);
 function refresh(o){const el=elOf(o.id);if(!el)return null;const t=document.createElement('div');t.innerHTML=obHTML(o);const n=t.firstElementChild;el.replaceWith(n);syncCovers();return n}
 /* a sleeper lies under the blanket: draw the blanket part of the bed again, over them */
 const sleeperOn=f=>B().objs.some(c=>c.ch&&c.sit&&c.sit.f===f.id&&poseOf(c)==='sleep');
-function coverHTML(c){const f=find(c.sit.f),d=F[f.f],im=furnSVG(d,f.c,f.on,BEDS[f.f]?'_blanket':'');
-  return`<div class="ob cover" data-cover="${c.id}" style="left:calc(${f.x}*var(--u));top:calc(${f.y}*var(--u));width:calc(${ow(f)}*var(--u));z-index:${zOf(c)+1}"><div class="an"><div class="tf" style="transform:${f.fl?'scaleX(-1)':''}">${im}</div></div></div>`}
+const tucked=c=>c.ch&&c.sit&&poseOf(c)==='sleep'&&!c.unc&&find(c.sit.f)&&BEDS[find(c.sit.f).f];
+function coverHTML(c){const f=find(c.sit.f),d=F[f.f],b=BEDS[f.f]||{},im=furnSVG(d,f.c,f.on,BEDS[f.f]?'_blanket':'');
+  return`<div class="ob cover" data-cover="${c.id}" style="left:calc(${f.x}*var(--u));top:calc(${f.y}*var(--u));width:calc(${ow(f)}*var(--u));z-index:${zOf(c)+1}"><div class="an"><div class="tf" style="transform-origin:50% ${(b.by||.83)*100}%;transform:${f.fl?'scaleX(-1) ':''}scaleY(${b.sy||1})">${im}</div></div></div>`}
 function syncCovers(){layer.querySelectorAll('.cover').forEach(e=>e.remove());if(S.v==='city')return;
-  B().objs.forEach(f=>{if(f.ch||!BEDS[f.f])return;const im=elOf(f.id)?.querySelector('img.art');if(!im)return;const want=`img/f/${f.f}${sleeperOn(f)?'_bare':''}.webp`;if(im.getAttribute('src')!==want)im.setAttribute('src',want)});B().objs.forEach(c=>{if(c.ch&&c.sit&&poseOf(c)==='sleep'&&find(c.sit.f))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
+  B().objs.forEach(f=>{if(f.ch||!BEDS[f.f])return;const im=elOf(f.id)?.querySelector('img.art');if(!im)return;const want=`img/f/${f.f}${B().objs.some(c=>tucked(c)&&c.sit.f===f.id)?'_bare':''}.webp`;if(im.getAttribute('src')!==want)im.setAttribute('src',want)});B().objs.forEach(c=>{if(tucked(c))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
 function anim(o,c){const el=elOf(o.id);if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),900)}
 function say(o,t,ms=1500){const el=elOf(o.id);if(!el)return;const b=el.querySelector('.bub');b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms)}
 const timers={};
@@ -268,7 +269,9 @@ function act(o){
   else if(a==='drum'){SND.drum();anim(o,'sq')}
   save();
 }
-function tapObj(o){if(o.ch)return tapChar(o);sel=o.id;act(o);renderLayer();showTB()}
+function tapObj(o){if(o.ch)return tapChar(o);
+  if(BEDS[o.f]){const ss=B().objs.filter(c=>c.ch&&c.sit&&c.sit.f===o.id&&poseOf(c)==='sleep');if(ss.length){const on=ss.some(c=>c.unc);ss.forEach(c=>{if(on)delete c.unc;else c.unc=1});SND.pop();renderLayer();save();return}}
+  sel=o.id;act(o);renderLayer();showTB()}
 function headOf(c){const p=pos(c);return{x:p.x,y:p.y-oh(c)*.62}}
 function findSeat(o){
   const hip={x:o.x,y:o.y-oh(o)*.45};let best=null,bd=1e9;
@@ -303,6 +306,7 @@ function wpt(x,y){const r=st.getBoundingClientRect();return{x:cam()+(x-r.left)/U
 st.addEventListener('pointerdown',e=>{
   if(PT||e.button>0||e.target.closest('.ui'))return;
   const el=pickOb(e);
+  if(el&&el.dataset.cover){PT={sx:e.clientX,sy:e.clientY,moved:false,mode:'cover',el,c:find(el.dataset.cover),e};stopGlide();return}
   PT={sx:e.clientX,sy:e.clientY,lx:e.clientX,lt:performance.now(),v:0,moved:false,mode:el?'obj':'pan',el,o:el?find(el.dataset.id):null,target:e.target,e,w0:wpt(e.clientX,e.clientY)};
   stopGlide();
 });
@@ -344,11 +348,13 @@ addEventListener('pointermove',e=>{
     PT.moved=true;
     if(PT.mode==='obj')startDrag();
   }
+  if(PT.mode==='cover'){const an=PT.c&&elOf(PT.c.id)?.querySelector('.an');if(an){an.style.maskImage=an.style.webkitMaskImage='none'}PT.el.style.transform=`translate(calc(-50% + ${e.clientX-PT.sx}px),calc(-100% + ${e.clientY-PT.sy}px))`;return}
   if(PT.mode==='pan'){const n=performance.now(),d=(e.clientX-PT.lx)/U;setCam(cam()-d);PT.v=d/Math.max(8,n-PT.lt)*16;PT.lx=e.clientX;PT.lt=n}
   else if(PT.mode==='obj')moveObj(e);
 });
 addEventListener('pointerup',e=>{
   if(!PT)return;const p=PT;PT=null;document.body.classList.remove('dragging');trash.classList.remove('hot');bagBtn.classList.remove('hot');
+  if(p.mode==='cover'){if(p.c){p.c.unc=1;SND.pop();refresh(p.c);renderLayer();save()}return}
   if(!p.moved){if(p.mode==='spawn')tapSpawn(p.spec);else if(p.mode==='obj'&&p.o)tapObj(p.o);else if(p.mode==='pan')tapBg(p.target);return}
   if(p.mode==='pan'){if(performance.now()-p.lt<80)glide(p.v);return}
   if(p.mode==='obj')drop(p.o,p.el,e.clientX,e.clientY);
@@ -363,7 +369,7 @@ function drop(o,el,x,y){
   if(hit(bagBtn,x,y)){removeObj(o);o.sit=null;delete o.mood;delete o.wave;S.bag.push(o);SND.bag();$('#bagN').textContent=S.bag.length;anim2(bagBtn);renderLayer();if(sheetSt&&sheetSt.mode==='bag')renderSheet();save();return}
   if(sheetSt&&hit(sheet,x,y)&&sheetSt.mode!=='ward'){removeObj(o);SND.trash();renderLayer();save();return}
   if(!o.ch&&F[o.f].food){const cy=o.y-oh(o)/2;const c=B().objs.find(c=>c.ch&&!pos(c).lie&&Math.hypot(headOf(c).x-o.x,headOf(c).y-cy)<7*c.s+2);if(c){removeObj(o);renderLayer();eat(c);save();return}}
-  if(o.ch){const s=findSeat(o);if(s){o.sit={f:s.f,i:s.i};sel=null;renderLayer();if(s.p==='lie'){SND.sleep();say(o,'לילה טוב',1200)}else{SND.pop();anim(o,'sq')}save();return}}
+  if(o.ch){const s=findSeat(o);if(s){o.sit={f:s.f,i:s.i};delete o.unc;sel=null;renderLayer();if(s.p==='lie'){SND.sleep();say(o,'לילה טוב',1200)}else{SND.pop();anim(o,'sq')}save();return}}
   o.y=clamp(o.y,6,100);sel=o.id;renderLayer();showTB();SND.drop();save();
 }
 function anim2(el){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
