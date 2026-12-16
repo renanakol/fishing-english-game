@@ -4,7 +4,7 @@ const {F,CATS,BT,WALLC,FLOORC,WALLP,FLOORP,wallPat,floorPat,emptyLot,sh,R,C,E,P,
 const {charSVG,randLook}=CHAR;
 /* furniture pictures: match each item's box to its picture, keeping where its seats sit */
 const SEATY={sofa:.56,armchair:.56,beanbag:.5,barberChair:.47};
-Object.values(F).forEach(d=>{const im=IMG.f[d.id];if(!im)return;if(window.FCOL&&FCOL[d.id]){d.pal=FCOL[d.id];d.d=0}else delete d.pal;const nh=d.vb[0]*im[1]/im[0],k=nh/d.vb[1];(d.seats||[]).forEach(s=>s.y=SEATY[d.id]&&s.p!=='lie'?SEATY[d.id]*nh:s.y*k);d.vb=[d.vb[0],nh]});
+Object.values(F).forEach(d=>{const im=IMG.f[d.id];if(!im)return;delete d.pal;d.d=0;const nh=d.vb[0]*im[1]/im[0],k=nh/d.vb[1];(d.seats||[]).forEach(s=>s.y=SEATY[d.id]&&s.p!=='lie'?SEATY[d.id]*nh:s.y*k);d.vb=[d.vb[0],nh]});
 const $=s=>document.querySelector(s);
 const st=$('#stage'),view=$('#view'),world=$('#world'),bg=$('#bg'),layer=$('#layer'),tb=$('#tb'),sheet=$('#sheet'),trash=$('#trash'),bagBtn=$('#bagBtn'),chips=$('#chips'),hint=$('#hint');
 const uid=()=>Math.random().toString(36).slice(2,9);
