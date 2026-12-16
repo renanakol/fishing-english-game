@@ -159,8 +159,8 @@ function citySVG(){
       (t?pic(t,x+6,83.5,62):pic('emptyLot',x+4,84.5,66)+C(x+37,52,7,'#fff','opacity=".92"')+R(x+36,47.5,2,9,1,'#ff5d8f')+R(x+32.5,51,9,2,1,'#ff5d8f'))+
       `${S.build&&t?R(x+5,8,LOTW-10,74,4,'none','stroke="#ffd23f" stroke-width=".9" stroke-dasharray="3 2"'):''}</g>`});
   // traffic
-  const lane=(n,y,w,dur,rev,beg=0)=>`<g><g${rev?` transform="scale(-1 1)"`:''}>${pic(n,rev?-w:0,y,w)}</g><animateTransform attributeName="transform" type="translate" from="${rev?W+30:-30} 0" to="${rev?-30:W+30} 0" dur="${dur}s" repeatCount="indefinite" begin="${-beg}s"/></g>`;
-  s+=lane('car',96,15,W/9)+lane('bus',96,26,W/6,0,W/12)+lane('icetruck',99.5,17,W/7,1)+lane('taxi',99.5,15,W/8,1);
+  const lane=(n,y,w,dur,rev,beg=0)=>`<g><g${rev?` transform="scale(-1 1)"`:''}>${pic(n,rev?-w:0,y,w)}</g><animateTransform attributeName="transform" type="translate" from="${rev?W+45:-45} 0" to="${rev?-45:W+45} 0" dur="${dur}s" repeatCount="indefinite" begin="${-beg}s"/></g>`;
+  s+=lane('car',95.5,23,W/9)+lane('bus',95.5,40,W/6,0,W/12)+lane('icetruck',99.8,27,W/7,1)+lane('taxi',99.8,23,W/8,1);
   return`<svg viewBox="0 0 ${W} 100" preserveAspectRatio="none">${s}</svg>`}
 
 function render(){
@@ -419,6 +419,11 @@ function leave(){
   setTimeout(()=>{st.classList.remove('zoomout');busy=false},420);save();
 }
 $('#back').addEventListener('click',leave);
+const mapEl=$('#map');let mapBusy=false;
+function openMap(){document.body.classList.add('mapon');mapEl.hidden=false;mapEl.classList.remove('out','zoom');closeSheet();tb.hidden=true}
+mapEl.addEventListener('click',()=>{if(mapBusy)return;mapBusy=true;SND.pop();mapEl.classList.add('zoom');
+  setTimeout(()=>{document.body.classList.remove('mapon');mapEl.classList.add('out');setTimeout(()=>{mapEl.hidden=true;document.body.classList.remove('mapon');mapEl.classList.remove('out','zoom');mapBusy=false},460)},950)});
+$('#bMap').addEventListener('click',()=>{SND.click();openMap()});
 $('#bBuild').addEventListener('click',()=>{S.build=!S.build;render();SND.click();if(S.build)showHint('מצב בנייה: נוגעים בבניין כדי להחליף או להרוס');else closeSheet()});
 let hintT=0;
 function showHint(t){hint.textContent=t;hint.classList.add('show');clearTimeout(hintT);hintT=setTimeout(()=>hint.classList.remove('show'),4200)}
