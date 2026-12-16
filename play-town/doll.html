@@ -27,6 +27,8 @@ html,body{margin:0;height:100%;font-family:"Varela Round","Rubik",system-ui,sans
 #hc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 4px 10px;font-size:16px;color:#7a3e5c}
 #hc b{width:40px;height:40px;border-radius:50%;cursor:pointer;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 #hc b.on{outline:3px solid #ff6f9a}
+#hc .lb{border:0;border-radius:20px;padding:8px 16px;font:inherit;font-size:16px;background:#fff;color:#7a3e5c;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+#hc .lb.on{background:#ff6f9a;color:#fff}
 #rand{margin-top:10px;border:0;border-radius:18px;padding:12px;font:inherit;font-size:18px;background:#7c6cf0;color:#fff;cursor:pointer}
 @media (max-aspect-ratio:1/1){#app{flex-direction:column}#stage{flex:0 0 52%}#opts{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
 </style>
@@ -47,19 +49,26 @@ const W=832,H=1248;
 const CATS=[
  {k:'skin',n:'צבע עור',o:[['base','#f2bf9c'],['fair','#f6d3c4'],['tan','#d49a6e'],['dark','#7a4a2e']]},
  {k:'hair',n:'תסרוקת',o:['none','hair_long','hair_pig','hair_bun','hair_braids','hair_puffs','hair_curly','hair_boy']},
- {k:'eye',n:'עיניים',o:['eye_brown','eye_blue','eye_green','eye_happy','eye_wink']},
- {k:'brow',n:'גבות',o:['none','brow_soft','brow_thick','brow_up','brow_angry']},
+ {k:'eye',n:'עיניים',o:['eye_brown','eye_blue','eye_green','eye_hazel','eye_grey','eye_amber','eye_almond','eye_mono','eye_big']},
+ {k:'brow',n:'גבות',o:['none','brow_soft','brow_thick','brow_straight','brow_thin','brow_bushy','brow_round']},
  {k:'nose',n:'אף',o:['none','nose_button','nose_round','nose_freckle']},
- {k:'mouth',n:'פה',o:['mouth_smile','mouth_grin','mouth_o','mouth_tongue','mouth_sad']},
+ {k:'mouth',n:'פה',o:['mouth_soft','mouth_sweet','mouth_full','mouth_pout','mouth_o','mouth_sad']},
+ {k:'fx',n:'סומק ונמשים',o:['none','fx_blush','fx_freckles','fx_both']},
  {k:'top',n:'בגדים',o:['none','top_unicorn','top_skater','top_hero','top_princess','top_astro','top_denim','top_soccer','top_winter','top_overalls','top_dress','top_hoodie','top_pjs','top_ballet','top_rain']},
 ];
-const ORDER=['top','nose','mouth','eye','brow','hair'];
+const ORDER=['top','fx','nose','mouth','eye','brow','hair'];
 // thumbnail focus boxes [x,y,size] in doll coords
-const FOCUS={hair:[176,0,480],eye:[296,170,240],brow:[296,150,240],nose:[336,240,160],mouth:[316,250,200],top:[166,340,500]};
-let M={},st=JSON.parse(localStorage.getItem('doll2')||'null')||{skin:'base',hc:'brown',hair:'hair_long',eye:'eye_brown',brow:'brow_soft',nose:'nose_button',mouth:'mouth_smile',top:'top_overalls'};
+const FOCUS={hair:[176,0,480],eye:[296,170,240],brow:[296,150,240],nose:[336,240,160],mouth:[316,250,200],fx:[286,210,260],top:[166,340,500]};
+let M={},st=JSON.parse(localStorage.getItem('doll3')||'null')||{skin:'base',hc:'brown',hair:'hair_long',eye:'eye_brown',brow:'brow_soft',nose:'nose_button',mouth:'mouth_soft',fx:'none',lc:'nat',lash:0,top:'top_overalls'};
 let tab='hair';
 const HC=[['brown','חום','#6b4226'],['black','שחור','#1d1a1a'],['blonde','בלונדיני','#e2b866'],['ginger','ג׳ינג׳י','#b5512a'],['pink','ורוד','#e8a0b8'],['purple','סגול','#9479c4']];
-const full=(k,v)=>k==='hair'&&v!=='none'?v+'_'+(st.hc||'brown'):v;
+const LC=[['nat','טבעי','#e7a89a'],['pink','ורוד','#ec6f9a'],['coral','אלמוג','#f2846a'],['berry','פטל','#9e2343']];
+const full=(k,v)=>{if(v==='none')return v;
+  if(k==='hair')return v+'_'+(st.hc||'brown');
+  if(k==='eye')return v+(st.lash?'_lash':'');
+  if(k==='mouth'){const n=v+'_'+(st.lc||'nat');return M[n]?n:v+'_nat'}
+  return v};
+const names=(k,v)=>k==='fx'&&v==='fx_both'?['fx_blush','fx_freckles']:[full(k,v)];
 const src=(n,s)=>P+(s==='base'?n:n+'__'+s)+'.webp';
 const skinSrc=s=>P+(s==='base'?'base':'skin_'+s)+'.webp';
 const pct=(v,t)=>(v/t*100)+'%';
@@ -73,8 +82,8 @@ function layerImg(n,s,box){ // box: [x,y,size] or null for full doll
 function draw(){
   const d=document.getElementById('doll');d.innerHTML='';
   const b=new Image();b.src=skinSrc(st.skin);b.style.cssText='left:0;top:0;width:100%';d.appendChild(b);
-  for(const k of ORDER){if(st[k]&&st[k]!=='none')d.appendChild(layerImg(full(k,st[k]),st.skin,null))}
-  localStorage.setItem('doll2',JSON.stringify(st));
+  for(const k of ORDER){if(st[k]&&st[k]!=='none')for(const n of names(k,st[k]))d.appendChild(layerImg(n,st.skin,null))}
+  localStorage.setItem('doll3',JSON.stringify(st));
 }
 function thumb(c,o){
   const el=document.createElement('div');el.className='op'+(st[c.k]===(Array.isArray(o)?o[0]:o)?' on':'');
@@ -83,7 +92,7 @@ function thumb(c,o){
   else{const th=document.createElement('div');th.className='th';const box=FOCUS[c.k];
     // show the doll head/body faintly under face parts for context
     if(c.k!=='top'&&c.k!=='hair'){const b=new Image();b.src=skinSrc(st.skin);b.style.cssText=`left:${pct(-box[0],box[2])};top:${pct(-box[1],box[2])};width:${pct(W,box[2])};opacity:.9`;th.appendChild(b)}
-    th.appendChild(layerImg(full(c.k,o),st.skin,box));el.appendChild(th);}
+    for(const n of names(c.k,o))th.appendChild(layerImg(n,st.skin,box));el.appendChild(th);}
   el.onclick=()=>{st[c.k]=Array.isArray(o)?o[0]:o;draw();opts();const d=document.getElementById('doll');d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')};
   return el;
 }
@@ -91,11 +100,15 @@ function opts(){
   const t=document.getElementById('tabs');t.innerHTML='';
   for(const c of CATS){const b=document.createElement('button');b.textContent=c.n;b.className=c.k===tab?'on':'';b.onclick=()=>{tab=c.k;opts()};t.appendChild(b)}
   const hc=document.getElementById('hc');hc.innerHTML='';hc.style.display=tab==='hair'?'flex':'none';
-  if(tab==='hair'){hc.append('צבע שיער:');for(const [k,n,bg] of HC){const b=document.createElement('b');b.title=n;b.style.background=bg;if((st.hc||'brown')===k)b.className='on';b.onclick=()=>{st.hc=k;draw();opts()};hc.appendChild(b)}}
+  hc.style.display=['hair','mouth','eye'].includes(tab)?'flex':'none';
+  const row=(label,list,key,def)=>{hc.append(label);for(const [k,n,bg] of list){const b=document.createElement('b');b.title=n;b.style.background=bg;if((st[key]??def)===k)b.className='on';b.onclick=()=>{st[key]=k;draw();opts()};hc.appendChild(b)}};
+  if(tab==='hair')row('צבע שיער:',HC,'hc','brown');
+  if(tab==='mouth')row('צבע שפתיים:',LC,'lc','nat');
+  if(tab==='eye'){hc.append('ריסים:');for(const [v,n] of [[0,'רגילים'],[1,'ארוכים']]){const b=document.createElement('button');b.className='lb'+((st.lash?1:0)===v?' on':'');b.textContent=n;b.onclick=()=>{st.lash=v;draw();opts()};hc.appendChild(b)}}
   const o=document.getElementById('opts');o.innerHTML='';const c=CATS.find(c=>c.k===tab);
   for(const x of c.o)o.appendChild(thumb(c,x));
 }
-document.getElementById('rand').onclick=()=>{for(const c of CATS){const a=c.o.filter(x=>c.k==='hair'||c.k==='top'?x!=='none':true);const x=a[Math.floor(Math.random()*a.length)];st[c.k]=Array.isArray(x)?x[0]:x}st.hc=HC[Math.floor(Math.random()*HC.length)][0];draw();opts();const d=document.getElementById('doll');d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')};
+document.getElementById('rand').onclick=()=>{for(const c of CATS){const a=c.o.filter(x=>c.k==='hair'||c.k==='top'?x!=='none':true);const x=a[Math.floor(Math.random()*a.length)];st[c.k]=Array.isArray(x)?x[0]:x}st.hc=HC[Math.floor(Math.random()*HC.length)][0];st.lc=LC[Math.floor(Math.random()*LC.length)][0];st.lash=Math.random()<.5?1:0;draw();opts();const d=document.getElementById('doll');d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')};
 fetch(P+'meta.json').then(r=>r.json()).then(m=>{M=m;draw();opts()}).catch(()=>{M=window.DOLLMETA;draw();opts()});
 </script>
 </body>
