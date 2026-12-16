@@ -105,7 +105,10 @@ const G=1.22,GW=1.1; // how big things are next to the room: floor things and pe
 const ow=o=>o.ch?(poseOf(o)==='sleep'?sleepSize(o)[0]:CHAR.size(o.look,poseOf(o))[0]*o.s*G):F[o.f].w*o.s*(F[o.f].L===1?GW:G);
 const oh=o=>o.ch?(poseOf(o)==='sleep'?sleepSize(o)[1]:CHAR.size(o.look,poseOf(o))[1]*o.s*G):ow(o)*F[o.f].vb[1]/F[o.f].vb[0];
 function seatPoint(f,i){const d=F[f.f],w=ow(f),h=oh(f),s=d.seats[i];return{x:f.x+(s.x/d.vb[0]-.5)*w*(f.fl?-1:1),y:f.y-(d.vb[1]-s.y)/d.vb[1]*h,p:s.p||'sit'}}
-function zOf(o){if(o.ch&&o.sit){const p=pos(o);if(p.z)return p.z}if(!o.ch&&F[o.f].L===0)return 1;if(!o.ch&&F[o.f].L===1)return 2;return 10+Math.round(o.y*10)}
+function zOf(o){if(o.ch&&o.sit){const p=pos(o);if(p.z)return p.z}if(!o.ch&&F[o.f].L===0)return 1;if(!o.ch&&F[o.f].L===1)return 2;let z=10+Math.round(o.y*10);
+  if(!o.ch){const h=oh(o);B().objs.forEach(f=>{if(f===o||f.ch||F[f.f].L!==2)return;const fh=oh(f),fz=10+Math.round(f.y*10);
+    if(fz>=z&&h<fh*.7&&o.y<f.y-1&&o.y>f.y-fh&&Math.abs(o.x-f.x)<ow(f)/2)z=Math.max(z,fz+1)})}
+  return z}
 function pos(o){
   if(o.ch&&o.sit){const f=find(o.sit.f),d=f&&F[f.f];
     if(d&&d.seats&&d.seats[o.sit.i]){const sp=seatPoint(f,o.sit.i),z=zOf(f)+1;
@@ -121,13 +124,13 @@ function resize(){U=st.clientHeight/100;VW=st.clientWidth/U;st.style.setProperty
 
 /* ---------------- drawing ---------------- */
 const pal=d=>d.pal||null;
-function furnSVG(d,c,on){const p=pal(d);
-  if(IMG.f[d.id]){const n=p?p.length:1,k=((((c??d.d??0)-(d.d??0))%n)+n)%n;return`<img class="art" src="img/f/${d.id}.webp" alt="" draggable="false"${k?` style="filter:hue-rotate(${Math.round(k*360/n)}deg)"`:''}>`}
+function furnSVG(d,c,on,v){const p=pal(d);
+  if(IMG.f[d.id]){const n=p?p.length:1,k=((((c??d.d??0)-(d.d??0))%n)+n)%n;return`<img class="art" src="img/f/${d.id}${v||''}.webp" alt="" draggable="false"${k?` style="filter:hue-rotate(${Math.round(k*360/n)}deg)"`:''}>`}
   return`<svg viewBox="0 0 ${d.vb[0]} ${d.vb[1]}">${d.svg(p?p[(c??d.d??0)%p.length]:null,on||0)}</svg>`}
 function obHTML(o){
   const p=pos(o),w=ow(o),tf=[];
   if(p.lie?p.dir<0:o.fl)tf.push('scaleX(-1)');
-  const svg=o.ch?charSVG(o.look,poseOf(o)):furnSVG(F[o.f],o.c,o.on);
+  const svg=o.ch?charSVG(o.look,poseOf(o)):furnSVG(F[o.f],o.c,o.on,BEDS[o.f]&&sleeperOn(o)?'_bare':'');
   return`<div class="ob${o.ch?' ch':''}${o.id===sel?' sel':''}${p.lie?' zz':''}" data-id="${o.id}" data-on="${o.on||0}" style="left:calc(${p.x}*var(--u));top:calc(${p.y}*var(--u));width:calc(${w}*var(--u));z-index:${o.id===sel?5000:zOf(o)}"><div class="bub"></div><div class="an"><div class="tf" style="transform:${tf.join(' ')}">${svg}</div></div></div>`}
 function roomsSVG(b){
   const W=worldW();let defs='',s='',x=0;
@@ -174,10 +177,11 @@ function renderLayer(){layer.innerHTML=S.v==='city'?'':B().objs.map(obHTML).join
 const elOf=id=>layer.querySelector(`[data-id="${id}"]`);
 function refresh(o){const el=elOf(o.id);if(!el)return null;const t=document.createElement('div');t.innerHTML=obHTML(o);const n=t.firstElementChild;el.replaceWith(n);syncCovers();return n}
 /* a sleeper lies under the blanket: draw the blanket part of the bed again, over them */
-function coverHTML(c){const f=find(c.sit.f),d=F[f.f],b=BEDS[f.f]||{cx:.3},m=furnSVG(d,f.c,f.on).match(/hue-rotate\([^)]*\)/);
-  const im=`<img class="art" src="img/f/${d.id}.webp" alt="" draggable="false" style="pointer-events:none;clip-path:inset(0 0 0 ${b.cx*100}%)${m?';filter:'+m[0]:''}">`;
+const sleeperOn=f=>B().objs.some(c=>c.ch&&c.sit&&c.sit.f===f.id&&poseOf(c)==='sleep');
+function coverHTML(c){const f=find(c.sit.f),d=F[f.f],im=furnSVG(d,f.c,f.on,BEDS[f.f]?'_blanket':'');
   return`<div class="ob cover" data-cover="${c.id}" style="left:calc(${f.x}*var(--u));top:calc(${f.y}*var(--u));width:calc(${ow(f)}*var(--u));z-index:${zOf(c)+1}"><div class="an"><div class="tf" style="transform:${f.fl?'scaleX(-1)':''}">${im}</div></div></div>`}
-function syncCovers(){layer.querySelectorAll('.cover').forEach(e=>e.remove());if(S.v==='city')return;B().objs.forEach(c=>{if(c.ch&&c.sit&&poseOf(c)==='sleep'&&find(c.sit.f))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
+function syncCovers(){layer.querySelectorAll('.cover').forEach(e=>e.remove());if(S.v==='city')return;
+  B().objs.forEach(f=>{if(f.ch||!BEDS[f.f])return;const im=elOf(f.id)?.querySelector('img.art');if(!im)return;const want=`img/f/${f.f}${sleeperOn(f)?'_bare':''}.webp`;if(im.getAttribute('src')!==want)im.setAttribute('src',want)});B().objs.forEach(c=>{if(c.ch&&c.sit&&poseOf(c)==='sleep'&&find(c.sit.f))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
 function anim(o,c){const el=elOf(o.id);if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),900)}
 function say(o,t,ms=1500){const el=elOf(o.id);if(!el)return;const b=el.querySelector('.bub');b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms)}
 const timers={};
