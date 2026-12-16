@@ -97,15 +97,21 @@ const LOTW=74,cityW=()=>32+S.lots.length*LOTW,lotX=i=>16+i*LOTW;
 const worldW=()=>S.v==='city'?cityW():B().rooms.reduce((a,r)=>a+r.w,0);
 const roomStarts=b=>{let a=0;return b.rooms.map(r=>{const s=a;a+=r.w;return s})};
 const find=id=>B()&&B().objs.find(o=>o.id===id);
-function poseOf(o){if(!o.sit)return'stand';const f=find(o.sit.f),d=f&&F[f.f],s=d&&d.seats&&d.seats[o.sit.i];return s&&s.p!=='lie'?'sit':'stand'}
-const ow=o=>o.ch?CHAR.size(o.look,poseOf(o))[0]*o.s:F[o.f].w*o.s;
-const oh=o=>o.ch?CHAR.size(o.look,poseOf(o))[1]*o.s:ow(o)*F[o.f].vb[1]/F[o.f].vb[0];
+function poseOf(o){if(!o.sit)return'stand';const f=find(o.sit.f),d=f&&F[f.f],s=d&&d.seats&&d.seats[o.sit.i];return !s?'stand':s.p==='lie'?'sleep':'sit'}
+/* beds: where the pillow is (head goes there) and from where the blanket starts (it is drawn again over the sleeper) */
+const BEDS={bed:{hx:.2,hy:.34,cx:.3},kidsBed:{hx:.19,hy:.35,cx:.31}};
+function sleepSize(o){const f=find(o.sit.f),[w,h]=CHAR.size(o.look,'sleep'),k=Math.min(o.s*G,ow(f)*.8/w);return[w*k,h*k]}
+const G=1.22,GW=1.1; // how big things are next to the room: floor things and people, wall things
+const ow=o=>o.ch?(poseOf(o)==='sleep'?sleepSize(o)[0]:CHAR.size(o.look,poseOf(o))[0]*o.s*G):F[o.f].w*o.s*(F[o.f].L===1?GW:G);
+const oh=o=>o.ch?(poseOf(o)==='sleep'?sleepSize(o)[1]:CHAR.size(o.look,poseOf(o))[1]*o.s*G):ow(o)*F[o.f].vb[1]/F[o.f].vb[0];
 function seatPoint(f,i){const d=F[f.f],w=ow(f),h=oh(f),s=d.seats[i];return{x:f.x+(s.x/d.vb[0]-.5)*w*(f.fl?-1:1),y:f.y-(d.vb[1]-s.y)/d.vb[1]*h,p:s.p||'sit'}}
 function zOf(o){if(o.ch&&o.sit){const p=pos(o);if(p.z)return p.z}if(!o.ch&&F[o.f].L===0)return 1;if(!o.ch&&F[o.f].L===1)return 2;return 10+Math.round(o.y*10)}
 function pos(o){
   if(o.ch&&o.sit){const f=find(o.sit.f),d=f&&F[f.f];
     if(d&&d.seats&&d.seats[o.sit.i]){const sp=seatPoint(f,o.sit.i),z=zOf(f)+1;
-      return sp.p==='lie'?{x:sp.x,y:sp.y+1.5*o.s,lie:1,dir:f.fl?1:-1,z}:{x:sp.x,y:sp.y+CHAR.size(o.look,'sit')[1]*CHAR.SIT_HIP*o.s,z}}
+      if(sp.p==='lie'){const b=BEDS[f.f]||{hx:.2,hy:.35},hd=CHAR.HEAD[CHAR.fix(o.look).k]||[.11,.5],[cw,chh]=sleepSize(o),m=f.fl?-1:1,bw=ow(f),bh=oh(f);
+        const hx=f.x+(b.hx-.5)*bw*m,hy=f.y-bh+b.hy*bh;return{x:hx+(.5-hd[0])*cw*m,y:hy+(1-hd[1])*chh,lie:1,dir:m,z}}
+      return {x:sp.x,y:sp.y+CHAR.size(o.look,'sit')[1]*CHAR.SIT_HIP*o.s*G,z}}
     o.sit=null}
   return{x:o.x,y:o.y}}
 function cam(){return S.v==='city'?S.cam:B().cam}
@@ -120,7 +126,7 @@ function furnSVG(d,c,on){const p=pal(d);
   return`<svg viewBox="0 0 ${d.vb[0]} ${d.vb[1]}">${d.svg(p?p[(c??d.d??0)%p.length]:null,on||0)}</svg>`}
 function obHTML(o){
   const p=pos(o),w=ow(o),tf=[];
-  if(p.lie)tf.push(`rotate(${p.dir*90}deg)`);if(o.fl)tf.push('scaleX(-1)');
+  if(p.lie?p.dir<0:o.fl)tf.push('scaleX(-1)');
   const svg=o.ch?charSVG(o.look,poseOf(o)):furnSVG(F[o.f],o.c,o.on);
   return`<div class="ob${o.ch?' ch':''}${o.id===sel?' sel':''}${p.lie?' zz':''}" data-id="${o.id}" data-on="${o.on||0}" style="left:calc(${p.x}*var(--u));top:calc(${p.y}*var(--u));width:calc(${w}*var(--u));z-index:${o.id===sel?5000:zOf(o)}"><div class="bub"></div><div class="an"><div class="tf" style="transform:${tf.join(' ')}">${svg}</div></div></div>`}
 function roomsSVG(b){
@@ -164,9 +170,14 @@ function render(){
   $('#bagN').textContent=S.bag.length||'';
   renderChips();setCam(cam());
 }
-function renderLayer(){layer.innerHTML=S.v==='city'?'':B().objs.map(obHTML).join('');posTB()}
+function renderLayer(){layer.innerHTML=S.v==='city'?'':B().objs.map(obHTML).join('');syncCovers();posTB()}
 const elOf=id=>layer.querySelector(`[data-id="${id}"]`);
-function refresh(o){const el=elOf(o.id);if(!el)return null;const t=document.createElement('div');t.innerHTML=obHTML(o);const n=t.firstElementChild;el.replaceWith(n);return n}
+function refresh(o){const el=elOf(o.id);if(!el)return null;const t=document.createElement('div');t.innerHTML=obHTML(o);const n=t.firstElementChild;el.replaceWith(n);syncCovers();return n}
+/* a sleeper lies under the blanket: draw the blanket part of the bed again, over them */
+function coverHTML(c){const f=find(c.sit.f),d=F[f.f],b=BEDS[f.f]||{cx:.3},m=furnSVG(d,f.c,f.on).match(/hue-rotate\([^)]*\)/);
+  const im=`<img class="art" src="img/f/${d.id}.webp" alt="" draggable="false" style="pointer-events:none;clip-path:inset(0 0 0 ${b.cx*100}%)${m?';filter:'+m[0]:''}">`;
+  return`<div class="ob cover" data-cover="${c.id}" style="left:calc(${f.x}*var(--u));top:calc(${f.y}*var(--u));width:calc(${ow(f)}*var(--u));z-index:${zOf(c)+1}"><div class="an"><div class="tf" style="transform:${f.fl?'scaleX(-1)':''}">${im}</div></div></div>`}
+function syncCovers(){layer.querySelectorAll('.cover').forEach(e=>e.remove());if(S.v==='city')return;B().objs.forEach(c=>{if(c.ch&&c.sit&&poseOf(c)==='sleep'&&find(c.sit.f))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
 function anim(o,c){const el=elOf(o.id);if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),900)}
 function say(o,t,ms=1500){const el=elOf(o.id);if(!el)return;const b=el.querySelector('.bub');b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms)}
 const timers={};
@@ -274,7 +285,6 @@ function alphaAt(img,x,y){const s=img.currentSrc||img.src;let m=AM[s];
   if(!m){m=AM[s]={ok:false};if(img.complete&&img.naturalWidth){try{const W=Math.min(96,img.naturalWidth),H=Math.max(1,Math.round(W*img.naturalHeight/img.naturalWidth)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(img,0,0,W,H);m.d=g.getImageData(0,0,W,H).data;m.W=W;m.H=H;m.ok=true}catch(e){}}}
   if(!m.ok)return 255;const r=img.getBoundingClientRect();
   // undo rotation (lying) by mapping through the element's transform is costly; use the box for rotated pictures
-  if(img.closest('.zz'))return 255;
   let u=(x-r.left)/r.width;const v=(y-r.top)/r.height;if(img.closest('.tf')&&/scaleX\(-1\)/.test(img.closest('.tf').style.transform))u=1-u;
   if(u<0||u>1||v<0||v>1)return 0;
   const px=Math.min(m.W-1,u*m.W|0),py=Math.min(m.H-1,v*m.H|0);return m.d[(py*m.W+px)*4+3]}

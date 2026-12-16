@@ -136,14 +136,22 @@ const CATS=[['living','סלון'],['bed','שינה'],['kitchen','מטבח'],['ba
 const WALLC=['#ffb3c6','#ffd6a5','#fdffb6','#caffbf','#9bf6ff','#a0c4ff','#bdb2ff','#f4f1de','#ffffff','#5e548e','#2b2d42','#e07a5f'];
 const FLOORC=['#d99a66','#b07040','#f4e1c1','#ffffff','#8d99ae','#ff8fab','#90be6d','#3a3a5c','#4cc9f0'];
 const WALLP=['חלק','פסים','נקודות','מעוינים','חיפוי','אריחים','לבנים','גלים'];
+/* painted textures (img/t/<name>.webp), after the drawn patterns; the colour swatches do not change them */
+const WALLT=[['w_peony','פיוניות'],['w_folk','פרחי שדה'],['w_blossom','פריחה'],['w_sunflower','חמניות'],['w_flowers2','פרחים קטנים'],['w_floral','ורדים'],['w_rainbow','קשתות'],['w_stars','שמי לילה'],['w_jungle','ג׳ונגל'],['w_brick','לבנים אדומות'],['w_wood','קיר עץ'],['w_tiles','אריחי מנטה']];
+const FLOORT=[['f_oak','עץ אלון'],['f_herring','פרקט אדרה'],['f_checker','שחור לבן'],['f_carpet','שטיח רך'],['f_terrazzo','טראצו'],['f_cement','אריחים מצוירים']];
+WALLT.forEach(t=>WALLP.push(t[1]));
 const FLOORP=['פרקט','אריחים','שחמט','שטיח','אלכסון'];
+FLOORT.forEach(t=>FLOORP.push(t[1]));
+const texPat=(n,id,S)=>`<pattern id="${id}" width="${S}" height="${S}" patternUnits="userSpaceOnUse"><image href="img/t/${n}.webp" width="${S}" height="${S}" preserveAspectRatio="none"/></pattern>`;
 function wallPat(p,c,id){
+  if(p>=8&&WALLT[p-8])return texPat(WALLT[p-8][0],id,34);
   const l=lum(c)>.75?sh(c,-.09):sh(c,.15);
   const box=(w,h,inner)=>`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${R(0,0,w,h,0,c)}${inner}</pattern>`;
   return [box(10,10,''),box(10,10,R(0,0,4,10,0,l)),box(10,10,C(2.5,2.5,1.2,l)+C(7.5,7.5,1.2,l)),box(8,8,P('M4 1.5L6.5 4L4 6.5L1.5 4Z',l)),box(10,10,''),
     box(6,6,L('M0 0H6V6',l,.5)),box(16,8,L('M0 .25H16M0 4H16M4 .25V4M12 4V8',l,.6)),box(16,8,L('M0 4Q4 0 8 4T16 4',l,1.2))][p]||box(10,10,'');
 }
 function floorPat(p,c,id){
+  if(p>=5&&FLOORT[p-5])return texPat(FLOORT[p-5][0],id,18);
   const d=sh(c,lum(c)<.3?.15:-.12),d2=sh(c,lum(c)<.3?.2:-.22);
   const box=(w,h,inner)=>`<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${R(0,0,w,h,0,c)}${inner}</pattern>`;
   return [box(30,6,L('M0 3H30M0 6H30M12 0V3M27 3V6',d,.5)),box(8,8,L('M0 0H8M0 0V8',d,.6)),box(10,10,R(0,0,5,5,0,d2)+R(5,5,5,5,0,d2)),box(4,4,C(1,1,.3,d)+C(3,3,.3,d)),box(8,8,L('M0 8L8 0',d,.7))][p]||box(10,10,'');
