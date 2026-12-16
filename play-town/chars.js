@@ -20,7 +20,7 @@ const SIT_HIP=.34;
 // sleeping pictures (<key>_zz): lying in profile, head on the left; where the head's middle is, as parts of the picture
 const HEAD={"maya": [0.12, 0.512], "noam": [0.113, 0.484], "lily": [0.117, 0.589], "ben": [0.115, 0.502], "zoe": [0.107, 0.511], "kai": [0.118, 0.507], "tali": [0.125, 0.536], "savta": [0.117, 0.364], "ima": [0.14, 0.45], "aba": [0.135, 0.4]}; // seat surface, as a part of the sitting picture's height, from its bottom
 let next=0;
-function randLook(){const c=LIST[next++%LIST.length];return{k:c[0],o:0}}
+function randLook(){return{k:'doll',d:DOLL.random()}} // every character is a dress-up doll
 function fix(l){if(l&&l.k==='doll'){l.d=DOLL.fix(l.d);return l}return l&&BY[l.k]?l:randLook()}
 const isDoll=l=>l&&l.k==='doll';
 const DOLL_HEAD=[.13,.5],DOLL_HIP=.31;

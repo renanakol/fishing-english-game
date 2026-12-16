@@ -87,10 +87,12 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.lots))S=newCity();
 if(S.v==='bld'&&!S.blds[S.cur])S.v='city';
 S.build=false;
+// characters from before the dolls become dolls
+if(!S.dolls){const toDoll=o=>{if(o&&o.ch&&!CHAR.isDoll(o.look))o.look=CHAR.randLook()};Object.values(S.blds||{}).forEach(b=>b&&b.objs.forEach(toDoll));(S.bag||[]).forEach(toDoll);S.dolls=1}
 let saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>k==='mood'||k==='wave'?undefined:v))}catch(e){}},250)}
 const B=()=>S.blds[S.cur];
-let sel=null,U=1,VW=100,tempChars=[{k:'doll',d:DOLL.random()},{k:'doll',d:DOLL.random()},...CHAR.LIST.map(c=>({k:c[0],o:0}))],sheetSt=null,newLot=-1;
+let sel=null,U=1,VW=100,tempChars=Array.from({length:10},()=>({k:'doll',d:DOLL.random()})),sheetSt=null,newLot=-1;
 
 /* ---------------- geometry ---------------- */
 const LOTW=74,cityW=()=>32+S.lots.length*LOTW,lotX=i=>16+i*LOTW;
@@ -454,7 +456,7 @@ function renderSheet(){
       <div class="row"><span>צבע רצפה</span>${FLOORC.map((c,i)=>`<button class="sw${r.floor[1]===i?' on':''}" style="background:${c}" data-fc="${i}" aria-label="צבע רצפה"></button>`).join('')}</div></div>`;
   }else if(m==='chars'){
     head=`<b>דמויות</b>`;
-    body=`<div class="grid">${tempChars.map((l,i)=>`<button class="tile ct" data-spawn="c:${i}">${charSVG(l)}<span>${CHAR.isDoll(l)?'בובה חדשה':CHAR.BY[l.k].n}</span></button>`).join('')}</div><p class="tip">גוררים דמות אל הבית. נוגעים בדמות בבית כדי להחליף לה בגדים</p>`;
+    body=`<div class="grid">${tempChars.map((l,i)=>`<button class="tile ct" data-spawn="c:${i}">${charSVG(l)}${CHAR.isDoll(l)?'':`<span>${CHAR.BY[l.k].n}</span>`}</button>`).join('')}<button class="tile ct" data-more="1" style="font-size:34px">🎲<span>עוד ילדים</span></button></div><p class="tip">גוררים דמות אל הבית. נוגעים בדמות בבית כדי להחליף לה בגדים</p>`;
   }else if(m==='ward'){
     const c=sel&&find(sel);if(!c||!c.ch){closeSheet();return}
     c.look=CHAR.fix(c.look);const who=CHAR.BY[c.look.k];
@@ -480,6 +482,7 @@ sheet.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.dataset.spawn)return;const D=b.dataset;
   if(D.close){closeSheet();return}
   if(D.tab){sheetSt.tab=D.tab;renderSheet();SND.click();return}
+  if(D.more){tempChars=tempChars.map(()=>({k:'doll',d:DOLL.random()}));renderSheet();SND.magic();return}
   if(sheetSt.mode==='decor'){
     if(D.room){glideTo(roomStarts(B())[clamp(curRoom()+(+D.room),0,B().rooms.length-1)]+B().rooms[clamp(curRoom()+(+D.room),0,B().rooms.length-1)].w/2-VW/2);setTimeout(renderSheet,480);SND.click();return}
     const r=B().rooms[curRoom()];
