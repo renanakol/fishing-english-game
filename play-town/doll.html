@@ -51,7 +51,7 @@ const CATS=[
  {k:'hair',n:'תסרוקת',o:['none','hair_long','hair_straight','hair_mermaid','hair_halfup','hair_pony','hair_pig','hair_bun','hair_braids','hair_bob','hair_puffs','hair_afro','hair_curly','hair_boy','hair_spiky']},
  {k:'eye',n:'עיניים',o:['eye_brown','eye_brown_lash','eye_blue','eye_blue_lash','eye_green','eye_green_lash','eye_hazel','eye_hazel_lash','eye_grey','eye_grey_lash','eye_amber','eye_amber_lash','eye_almond','eye_almond_lash','eye_mono','eye_mono_lash','eye_big','eye_big_lash']},
  {k:'brow',n:'גבות',o:['none','brow_soft','brow_thick','brow_straight','brow_thin','brow_bushy','brow_round']},
- {k:'nose',n:'אף',o:['none','nose_button','nose_round','nose_freckle']},
+ {k:'nose',n:'אף',o:['nose_button','nose_round','nose_freckle']},
  {k:'mouth',n:'פה',o:['mouth_soft','mouth_sweet','mouth_full','mouth_pout','mouth_o','mouth_sad']},
  {k:'fx',n:'סומק ונמשים',o:['none','fx_blush','fx_freckles','fx_both']},
  {k:'shirt',n:'חולצות',o:['none','shirt_tee','shirt_stripe','shirt_rainbow','shirt_bolt','shirt_lilac','shirt_sweat','shirt_zip','shirt_flannel']},
@@ -63,6 +63,7 @@ const ORDER=['pants','shoe','shirt','top','fx','nose','mouth','eye','brow','hair
 // thumbnail focus boxes [x,y,size] in doll coords
 const FOCUS={hair:[176,0,480],eye:[296,170,240],brow:[296,150,240],nose:[336,240,160],mouth:[316,250,200],fx:[286,210,260],top:[166,340,500],shirt:[166,330,500],pants:[196,560,440],shoe:[266,980,300]};
 let M={},st=JSON.parse(localStorage.getItem('doll4')||'null')||{skin:'base',hc:'brown',hair:'hair_long',eye:'eye_brown',brow:'brow_soft',nose:'nose_button',mouth:'mouth_soft',fx:'none',lc:'nat',bc:'brown',xc:'light',shirt:'shirt_tee',pants:'pants_jeans',shoe:'shoe_white',top:'none'};
+if(!st.nose||st.nose==='none')st.nose='nose_button';
 let tab='hair';
 const HC=[['brown','חום','#6b4226'],['black','שחור','#1d1a1a'],['blonde','בלונדיני','#e2b866'],['ginger','ג׳ינג׳י','#b5512a'],['pink','ורוד','#e8a0b8'],['purple','סגול','#9479c4']];
 const LC=[['nat','טבעי','#e7a89a'],['pink','ורוד','#ec6f9a'],['coral','אלמוג','#f2846a'],['berry','פטל','#9e2343']];
