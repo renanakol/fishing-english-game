@@ -4,7 +4,7 @@
    1530x656 for lying). Standing and sitting share the head; sleeping is a lying picture with its own hair layers. */
 (function(){
 const P='doll/',M=window.DOLLMETA||{};
-const url=f=>window.DOLLSRC?window.DOLLSRC[f]:P+f; // DOLLSRC: pictures built into one file
+const url=f=>(window.DOLLCUTS||{})[f]||(window.DOLLSRC?window.DOLLSRC[f]:P+f); // DOLLSRC: pictures built into one file
 const CATS=[
  {k:'skin',n:'צבע עור',o:[['base','#f2bf9c'],['fair','#f6d3c4'],['tan','#d49a6e'],['dark','#7a4a2e']]},
  {k:'hair',n:'תסרוקת',o:['none','hair_long','hair_straight','hair_mermaid','hair_halfup','hair_pony','hair_pig','hair_bun','hair_braids','hair_bob','hair_puffs','hair_afro','hair_curly','hair_boy','hair_spiky']},
@@ -48,8 +48,10 @@ function random(){const d={};
   return d}
 function fix(d){if(!d||typeof d!=='object')return random();if(!d.nose||d.nose==='none')d.nose='nose_button';if(!d.eye)d.eye='eye_brown';if(!d.mouth)d.mouth='mouth_soft';if(!d.skin)d.skin='base';return d}
 const pc=(v,t)=>(v/t*100).toFixed(3)+'%';
-function lay(n,s,box,extra=''){const m=M[n]||SZ[n];if(!m)return'';const[x,y,w,h]=m;
-  return`<span class="dp" style="left:${pc(x-box[0],box[2])};top:${pc(y-box[1],box[3])};width:${pc(w,box[2])};aspect-ratio:${w}/${h};${extra}"><img src="${url(n+'.webp')}" alt="" draggable="false" style="top:-${(SK[s]||0)*100}%"></span>`}
+// a layer: [x,y,w,h] on the canvas, or [x,y,w,h,file,ax] when it sits at ax in a shared picture of [AW] width (AT)
+function lay(n,s,box,extra=''){const m=M[n]||SZ[n];if(!m)return'';const[x,y,w,h,f,ax]=m;
+  const im=f?`width:${pc(window.DOLLAW[f],w)};left:-${pc(ax,w)};`:'';
+  return`<span class="dp" style="left:${pc(x-box[0],box[2])};top:${pc(y-box[1],box[3])};width:${pc(w,box[2])};aspect-ratio:${w}/${h};${extra}"><img src="${url((f||n)+'.webp')}" alt="" draggable="false" style="${im}top:-${(SK[s]||0)*100}%"></span>`}
 function maskCSS(urls){if(!urls.length)return'';const m=urls.map(u=>`url(${u})`).join(',');
   return`-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:100% 100%;mask-size:100% 100%;mask-composite:intersect;-webkit-mask-composite:source-in;`}
 // the layers of a doll in a pose, as html (positioned in % of the pose box)
