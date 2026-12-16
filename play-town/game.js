@@ -328,6 +328,8 @@ function moveObj(e){
   if(!o.ch)B().objs.forEach(c=>{if(!(c.ch&&c.sit&&c.sit.f===o.id))return;const p=pos(c),ce=elOf(c.id),cv=layer.querySelector(`[data-cover="${c.id}"]`);
     if(ce){ce.style.left=`calc(${p.x}*var(--u))`;ce.style.top=`calc(${p.y}*var(--u))`;ce.style.zIndex=10000}
     if(cv){cv.style.left=PT.el.style.left;cv.style.top=PT.el.style.top;cv.style.zIndex=10001}});
+  if(o.ch&&e.clientX!==undefined){const mv=Math.abs(e.clientX-(PT.wx??e.clientX))+Math.abs(e.clientY-(PT.wy??e.clientY));PT.wx=e.clientX;PT.wy=e.clientY;
+    if(mv>1){PT.el.classList.add('walk');clearTimeout(PT.wt);const el=PT.el;PT.wt=setTimeout(()=>el.classList.remove('walk'),180)}}
   trash.classList.toggle('hot',hit(trash,e.clientX,e.clientY));
   bagBtn.classList.toggle('hot',hit(bagBtn,e.clientX,e.clientY));
 }
@@ -366,7 +368,7 @@ st.addEventListener('wheel',e=>{e.preventDefault();stopGlide();setCam(cam()+(Mat
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;if(e.key==='ArrowLeft')glideTo(cam()-VW*.6);if(e.key==='ArrowRight')glideTo(cam()+VW*.6);if(e.key==='Escape'){closeSheet();sel=null;renderLayer();tb.hidden=true}});
 
 function drop(o,el,x,y){
-  if(el)el.classList.remove('drag');
+  if(el)el.classList.remove('drag','walk');
   if(hit(trash,x,y)){removeObj(o);SND.trash();renderLayer();save();return}
   if(hit(bagBtn,x,y)){removeObj(o);o.sit=null;delete o.mood;delete o.wave;S.bag.push(o);SND.bag();$('#bagN').textContent=S.bag.length;anim2(bagBtn);renderLayer();if(sheetSt&&sheetSt.mode==='bag')renderSheet();save();return}
   if(sheetSt&&hit(sheet,x,y)&&sheetSt.mode!=='ward'){removeObj(o);SND.trash();renderLayer();save();return}

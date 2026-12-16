@@ -37,6 +37,7 @@ svg{display:block}
 .ob.drag{filter:drop-shadow(0 calc(var(--u)*2) calc(var(--u)*1.2) rgba(0,0,0,.28))}
 .ob.drag .an{transform:scale(1.06) translateY(-3%)}
 .ob.drag svg *{cursor:grabbing}
+.ob.ch.drag.walk .an{animation:walk .42s ease-in-out infinite;transform-origin:50% 100%}@keyframes walk{0%,100%{transform:scale(1.06) translateY(-3%) rotate(-5deg)}25%{transform:scale(1.06) translateY(-8%) rotate(0)}50%{transform:scale(1.06) translateY(-3%) rotate(5deg)}75%{transform:scale(1.06) translateY(-8%) rotate(0)}}
 .ob.sel>.an{filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px var(--sun))}
 .hop .an{animation:hop .5s}@keyframes hop{30%{transform:translateY(-22%) scaleY(1.05)}60%{transform:none}75%{transform:scale(1.08,.9)}}
 .sq .an{animation:sq .4s}@keyframes sq{40%{transform:scale(1.15,.85)}70%{transform:scale(.95,1.05)}}
