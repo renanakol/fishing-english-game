@@ -129,6 +129,13 @@ body[data-v=city] .bld-only,body[data-v=bld] .city-only{display:none}
 .tile.ot{height:150px}.tile.ot svg,.tile.ot img.art{height:118px}
 .tile.bt{height:128px}.tile.bt svg,.tile.bt img.art{height:96px}
 .tile.on{box-shadow:inset 0 0 0 3px var(--pink);background:light-dark(#ffe3ec,#3e2f5a)}
+.dl{position:relative;display:block;direction:ltr;pointer-events:none}.dl img{position:absolute;display:block;max-width:none;height:auto;-webkit-user-drag:none;user-select:none}
+.ob .dl{width:100%;pointer-events:auto;cursor:grab}.ob .dl img{pointer-events:none}
+.tile .dl{height:56px;width:auto}.tile.ct .dl{height:118px}
+.dgrid{grid-auto-columns:96px}.tile.dt{height:96px;padding:0;overflow:hidden;position:relative}
+.dth{position:absolute;inset:0;direction:ltr;pointer-events:none}.dth img{position:absolute;max-width:none}
+.dsw{width:56px;height:56px;border-radius:50%;box-shadow:inset 0 -6px 10px rgba(0,0,0,.18);pointer-events:none}.dno{font-size:34px;opacity:.5;pointer-events:none}
+.dcol{margin:0 0 6px}
 .rows{display:grid;gap:8px}
 .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
 .row>span{min-width:72px;font-size:14px;opacity:.8}
@@ -183,6 +190,8 @@ body.mapon #top,body.mapon #hint,body.mapon #chips,body.mapon #trash{visibility:
 </div>
 <script src="art.js"></script>
 <script src="assets.js"></script>
+<script src="doll/meta.js"></script>
+<script src="doll.js"></script>
 <script src="chars.js"></script>
 <script src="game.js"></script>
 </body>

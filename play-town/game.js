@@ -90,7 +90,7 @@ S.build=false;
 let saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>k==='mood'||k==='wave'?undefined:v))}catch(e){}},250)}
 const B=()=>S.blds[S.cur];
-let sel=null,U=1,VW=100,tempChars=CHAR.LIST.map(c=>({k:c[0],o:0})),sheetSt=null,newLot=-1;
+let sel=null,U=1,VW=100,tempChars=[{k:'doll',d:DOLL.random()},{k:'doll',d:DOLL.random()},...CHAR.LIST.map(c=>({k:c[0],o:0}))],sheetSt=null,newLot=-1;
 
 /* ---------------- geometry ---------------- */
 const LOTW=74,cityW=()=>32+S.lots.length*LOTW,lotX=i=>16+i*LOTW;
@@ -112,9 +112,9 @@ function zOf(o){if(o.ch&&o.sit){const p=pos(o);if(p.z)return p.z}if(!o.ch&&F[o.f
 function pos(o){
   if(o.ch&&o.sit){const f=find(o.sit.f),d=f&&F[f.f];
     if(d&&d.seats&&d.seats[o.sit.i]){const sp=seatPoint(f,o.sit.i),z=zOf(f)+1;
-      if(sp.p==='lie'){const b=BEDS[f.f]||{hx:.2,hy:.35},hd=CHAR.HEAD[CHAR.fix(o.look).k]||[.11,.5],[cw,chh]=sleepSize(o),m=f.fl?-1:1,bw=ow(f),bh=oh(f);
+      if(sp.p==='lie'){const b=BEDS[f.f]||{hx:.2,hy:.35},hd=CHAR.head(CHAR.fix(o.look))||[.11,.5],[cw,chh]=sleepSize(o),m=f.fl?-1:1,bw=ow(f),bh=oh(f);
         const hx=f.x+(b.hx-.5)*bw*m,hy=f.y-bh+b.hy*bh,x=hx+(.5-hd[0])*cw*m,xe=f.x+((b.ex||.37)-.5)*bw*m,u=(xe-(x-cw/2))/cw;return{x,y:hy+(1-hd[1])*chh,lie:1,dir:m,z,cut:m>0?u:1-u}}
-      return {x:sp.x,y:sp.y+CHAR.size(o.look,'sit')[1]*CHAR.SIT_HIP*o.s*G,z}}
+      return {x:sp.x,y:sp.y+CHAR.size(o.look,'sit')[1]*CHAR.sitHip(o.look)*o.s*G,z}}
     o.sit=null}
   return{x:o.x,y:o.y}}
 function cam(){return S.v==='city'?S.cam:B().cam}
@@ -385,7 +385,7 @@ function anim2(el){el.classList.remove('bump');void el.offsetWidth;el.classList.
 function makeSpawn(spec){
   const [k,v]=spec.split(':');
   if(k==='f')return mkF(v,0,0);
-  if(k==='c')return newChar(0,0,Object.assign({},tempChars[+v]))
+  if(k==='c'){const l=JSON.parse(JSON.stringify(tempChars[+v]));if(l.k==='doll'){tempChars[+v]={k:'doll',d:DOLL.random()};setTimeout(()=>sheetSt&&sheetSt.mode==='chars'&&renderSheet(),400)}return newChar(0,0,l)}
   if(k==='b'){const i=S.bag.findIndex(o=>o.id===v);if(i<0)return null;const o=S.bag.splice(i,1)[0];$('#bagN').textContent=S.bag.length||'';setTimeout(()=>sheetSt&&sheetSt.mode==='bag'&&renderSheet(),0);return o}
   return null;
 }
@@ -454,12 +454,17 @@ function renderSheet(){
       <div class="row"><span>צבע רצפה</span>${FLOORC.map((c,i)=>`<button class="sw${r.floor[1]===i?' on':''}" style="background:${c}" data-fc="${i}" aria-label="צבע רצפה"></button>`).join('')}</div></div>`;
   }else if(m==='chars'){
     head=`<b>דמויות</b>`;
-    body=`<div class="grid">${tempChars.map((l,i)=>`<button class="tile ct" data-spawn="c:${i}">${charSVG(l)}<span>${CHAR.BY[l.k].n}</span></button>`).join('')}</div><p class="tip">גוררים דמות אל הבית. נוגעים בדמות בבית כדי להחליף לה בגדים</p>`;
+    body=`<div class="grid">${tempChars.map((l,i)=>`<button class="tile ct" data-spawn="c:${i}">${charSVG(l)}<span>${CHAR.isDoll(l)?'בובה חדשה':CHAR.BY[l.k].n}</span></button>`).join('')}</div><p class="tip">גוררים דמות אל הבית. נוגעים בדמות בבית כדי להחליף לה בגדים</p>`;
   }else if(m==='ward'){
     const c=sel&&find(sel);if(!c||!c.ch){closeSheet();return}
     c.look=CHAR.fix(c.look);const who=CHAR.BY[c.look.k];
+    if(CHAR.isDoll(c.look)){const d=c.look.d,t=sheetSt.dtab||'hair',cat=DOLL.CATS.find(x=>x.k===t),col=DOLL.COLS[t];sheetSt.dtab=t;
+      head=`<b>מלתחה</b><div class="tabs">${DOLL.CATS.map(x=>`<button data-dtab="${x.k}" class="${x.k===t?'on':''}">${x.n}</button>`).join('')}<button data-dice="1" class="dice">הפתעה!</button></div>`;
+      body=(col?`<div class="row dcol"><span>${col[1]}</span>${col[2].map(([v,n,bg])=>`<button class="sw${(d[col[0]]||col[2][0][0])===v?' on':''}" style="background:${bg}" data-dk="${col[0]}" data-dv="${v}" aria-label="${n}"></button>`).join('')}</div>`:'')+
+        `<div class="grid dgrid">${cat.o.map(o=>{const v=Array.isArray(o)?o[0]:o;return`<button class="tile dt${d[t]===v?' on':''}" data-dk="${t}" data-dv="${v}">${DOLL.thumb(d,t,v)}</button>`}).join('')}</div>`;
+    }else{
     head=`<b>הבגדים של ${who.n}</b><div class="tabs"><button data-dice="1" class="dice">הפתעה!</button></div>`;
-    body=`<div class="grid g1">${who.o.map((n,i)=>`<button class="tile ot${(c.look.o||0)===i?' on':''}" data-k="o" data-n="${i}" title="${n}">${charSVG({k:c.look.k,o:i})}<span>${n}</span></button>`).join('')}</div><p class="tip">נוגעים בתלבושת כדי להחליף</p>`;
+    body=`<div class="grid g1">${who.o.map((n,i)=>`<button class="tile ot${(c.look.o||0)===i?' on':''}" data-k="o" data-n="${i}" title="${n}">${charSVG({k:c.look.k,o:i})}<span>${n}</span></button>`).join('')}</div><p class="tip">נוגעים בתלבושת כדי להחליף</p>`;}
   }else if(m==='build'){
     const i=sheetSt.arg,cur=S.lots[i];
     head=`<b>${cur?'להחליף את '+BT[cur].n+'?':'מה נבנה כאן?'}</b><div class="tabs">${cur?'<button data-demolish="1" class="warn">להרוס</button>':''}</div>`;
@@ -482,6 +487,9 @@ sheet.addEventListener('click',e=>{
     bg.innerHTML=roomsSVG(B());renderSheet();SND.pop();save();return}
   if(sheetSt.mode==='ward'){
     const c=sel&&find(sel);if(!c)return;
+    if(D.dtab){sheetSt.dtab=D.dtab;renderSheet();SND.click();return}
+    if(CHAR.isDoll(c.look)){if(D.dice){c.look.d=DOLL.random();SND.magic()}else if(D.dk){DOLL.set(c.look.d,D.dk,D.dv);SND.pop()}else return;
+      refresh(c);anim(c,'hop');say(c,rnd(['יפה לי?','וואו!','סטייל!','אני אוהבת את זה','מושלם']));const sc=sheet.querySelector('.sh-body .grid')?.scrollLeft;renderSheet();const g=sheet.querySelector('.sh-body .grid');if(g&&sc!=null)g.scrollLeft=sc;save();return}
     if(D.dice){const n=CHAR.BY[c.look.k].o.length;c.look.o=((c.look.o||0)+1+Math.floor(Math.random()*(n-1)))%n;SND.magic()}else if(D.n!==undefined){c.look[D.k]=+D.n;SND.pop()}else if(D.k){c.look[D.k]=D.v;SND.pop()}
     refresh(c);anim(c,'hop');say(c,rnd(['יפה לי?','וואו!','סטייל!','אני אוהב את זה','מושלם']));renderSheet();save();return}
   if(sheetSt.mode==='build'){
