@@ -1,7 +1,10 @@
 /* Little Town — game logic */
 (function(){
 const {F,CATS,BT,WALLC,FLOORC,WALLP,FLOORP,wallPat,floorPat,emptyLot,sh,R,C,E,P,L}=ART;
-const {charSVG,randLook,OPT,SKIN,HAIRC,CLOTH,HEADVB,FULLVB}=CHAR;
+const {charSVG,randLook}=CHAR;
+/* furniture pictures: match each item's box to its picture, keeping where its seats sit */
+const SEATY={sofa:.56,armchair:.56,beanbag:.5,barberChair:.47};
+Object.values(F).forEach(d=>{const im=IMG.f[d.id];if(!im)return;const nh=d.vb[0]*im[1]/im[0],k=nh/d.vb[1];(d.seats||[]).forEach(s=>s.y=SEATY[d.id]&&s.p!=='lie'?SEATY[d.id]*nh:s.y*k);d.vb=[d.vb[0],nh]});
 const $=s=>document.querySelector(s);
 const st=$('#stage'),view=$('#view'),world=$('#world'),bg=$('#bg'),layer=$('#layer'),tb=$('#tb'),sheet=$('#sheet'),trash=$('#trash'),bagBtn=$('#bagBtn'),chips=$('#chips'),hint=$('#hint');
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -77,7 +80,7 @@ function makeBld(t){
 }
 
 /* ---------------- state ---------------- */
-const KEY='little-town-v2';
+const KEY='little-town-v3';
 function newCity(){const s={v:'city',cur:null,cam:0,build:false,lots:['house','cafe',null,'toys',null,'icecream',null,null],blds:{},bag:[]};s.lots.forEach((t,i)=>{if(t)s.blds[i]=makeBld(t)});return s}
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -87,21 +90,22 @@ S.build=false;
 let saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>k==='mood'||k==='wave'?undefined:v))}catch(e){}},250)}
 const B=()=>S.blds[S.cur];
-let sel=null,U=1,VW=100,tempChars=Array.from({length:10},()=>randLook()),sheetSt=null,newLot=-1;
+let sel=null,U=1,VW=100,tempChars=CHAR.LIST.map(c=>({k:c[0],o:0})),sheetSt=null,newLot=-1;
 
 /* ---------------- geometry ---------------- */
 const LOTW=74,cityW=()=>32+S.lots.length*LOTW,lotX=i=>16+i*LOTW;
 const worldW=()=>S.v==='city'?cityW():B().rooms.reduce((a,r)=>a+r.w,0);
 const roomStarts=b=>{let a=0;return b.rooms.map(r=>{const s=a;a+=r.w;return s})};
 const find=id=>B()&&B().objs.find(o=>o.id===id);
-const ow=o=>o.ch?CHAR.W*o.s:F[o.f].w*o.s;
-const oh=o=>o.ch?CHAR.H*o.s:ow(o)*F[o.f].vb[1]/F[o.f].vb[0];
+function poseOf(o){if(!o.sit)return'stand';const f=find(o.sit.f),d=f&&F[f.f],s=d&&d.seats&&d.seats[o.sit.i];return s&&s.p!=='lie'?'sit':'stand'}
+const ow=o=>o.ch?CHAR.size(o.look,poseOf(o))[0]*o.s:F[o.f].w*o.s;
+const oh=o=>o.ch?CHAR.size(o.look,poseOf(o))[1]*o.s:ow(o)*F[o.f].vb[1]/F[o.f].vb[0];
 function seatPoint(f,i){const d=F[f.f],w=ow(f),h=oh(f),s=d.seats[i];return{x:f.x+(s.x/d.vb[0]-.5)*w*(f.fl?-1:1),y:f.y-(d.vb[1]-s.y)/d.vb[1]*h,p:s.p||'sit'}}
 function zOf(o){if(o.ch&&o.sit){const p=pos(o);if(p.z)return p.z}if(!o.ch&&F[o.f].L===0)return 1;if(!o.ch&&F[o.f].L===1)return 2;return 10+Math.round(o.y*10)}
 function pos(o){
   if(o.ch&&o.sit){const f=find(o.sit.f),d=f&&F[f.f];
     if(d&&d.seats&&d.seats[o.sit.i]){const sp=seatPoint(f,o.sit.i),z=zOf(f)+1;
-      return sp.p==='lie'?{x:sp.x,y:sp.y+1.5*o.s,lie:1,dir:f.fl?1:-1,z}:{x:sp.x,y:sp.y+(CHAR.HIP+2.2)*o.s,z}}
+      return sp.p==='lie'?{x:sp.x,y:sp.y+1.5*o.s,lie:1,dir:f.fl?1:-1,z}:{x:sp.x,y:sp.y+CHAR.size(o.look,'sit')[1]*CHAR.SIT_HIP*o.s,z}}
     o.sit=null}
   return{x:o.x,y:o.y}}
 function cam(){return S.v==='city'?S.cam:B().cam}
@@ -111,11 +115,13 @@ function resize(){U=st.clientHeight/100;VW=st.clientWidth/U;st.style.setProperty
 
 /* ---------------- drawing ---------------- */
 const pal=d=>d.pal||null;
-function furnSVG(d,c,on){const p=pal(d);return`<svg viewBox="0 0 ${d.vb[0]} ${d.vb[1]}">${d.svg(p?p[(c??d.d??0)%p.length]:null,on||0)}</svg>`}
+function furnSVG(d,c,on){const p=pal(d);
+  if(IMG.f[d.id]){const n=p?p.length:1,k=((((c??d.d??0)-(d.d??0))%n)+n)%n;return`<img class="art" src="img/f/${d.id}.webp" alt="" draggable="false"${k?` style="filter:hue-rotate(${Math.round(k*360/n)}deg)"`:''}>`}
+  return`<svg viewBox="0 0 ${d.vb[0]} ${d.vb[1]}">${d.svg(p?p[(c??d.d??0)%p.length]:null,on||0)}</svg>`}
 function obHTML(o){
   const p=pos(o),w=ow(o),tf=[];
   if(p.lie)tf.push(`rotate(${p.dir*90}deg)`);if(o.fl)tf.push('scaleX(-1)');
-  const svg=o.ch?charSVG(o.look,o.sit&&!p.lie?'sit':'stand',o.mood||(p.lie?'sleep':'happy'),o.wave):furnSVG(F[o.f],o.c,o.on);
+  const svg=o.ch?charSVG(o.look,poseOf(o)):furnSVG(F[o.f],o.c,o.on);
   return`<div class="ob${o.ch?' ch':''}${o.id===sel?' sel':''}${p.lie?' zz':''}" data-id="${o.id}" data-on="${o.on||0}" style="left:calc(${p.x}*var(--u));top:calc(${p.y}*var(--u));width:calc(${w}*var(--u));z-index:${o.id===sel?5000:zOf(o)}"><div class="bub"></div><div class="an"><div class="tf" style="transform:${tf.join(' ')}">${svg}</div></div></div>`}
 function roomsSVG(b){
   const W=worldW();let defs='',s='',x=0;
@@ -129,21 +135,22 @@ function roomsSVG(b){
   s+=R(0,0,1.6,100,0,'#3d405b')+R(W-1.6,0,1.6,100,0,'#3d405b');
   return`<svg viewBox="0 0 ${W} 100" preserveAspectRatio="none"><defs>${defs}</defs>${s}</svg>`}
 function citySVG(){
-  const W=cityW();let s=R(0,0,W,100,0,'#8fd3ff')+R(0,46,W,40,0,'#a9ddff');
-  s+=C(30,15,8,'#ffd23f')+C(30,15,12,'#ffd23f','opacity=".25"');
-  for(let x=0;x<W;x+=13){const h=14+((Math.sin(x*1.7)+1)*9|0);s+=R(x,72-h,11,h+10,1,'#bcd9ff')+R(x+3,75-h,2,2,0,'#d6e8ff')+R(x+6,75-h,2,2,0,'#d6e8ff')}
-  [[60,14,1],[150,9,.8],[260,18,1.2],[390,11,.9],[480,16,1]].forEach(([x,y,k],i)=>{if(x<W+40)s+=`<g>${E(x,y,9*k,3.4*k,'#fff')+E(x+5*k,y-2.4*k,5*k,3.4*k,'#fff')+E(x-5*k,y-1*k,4*k,2.6*k,'#fff')}<animateTransform attributeName="transform" type="translate" from="-20 0" to="30 0" dur="${18+i*4}s" repeatCount="indefinite" additive="sum" values="0 0;30 0;0 0" keyTimes="0;.5;1"/></g>`});
-  for(let x=-20;x<W+60;x+=70)s+=E(x,82,52,16,'#b7e4c7');
-  for(let x=15;x<W+60;x+=90)s+=E(x,84,40,12,'#95d5b2');
+  const W=cityW(),I=IMG.city;let s='';
+  const pic=(n,x,y,w,ex='')=>{const h=w*I[n][1]/I[n][0];return`<image href="img/city/${n}.webp" x="${x}" y="${y-h}" width="${w}" height="${h}" ${ex}/>`};
+  // painted town backdrop, mirrored every other tile so the seams match
+  const BW=86*I.sky[0]/I.sky[1];s+=R(0,0,W,100,0,'#bfe3f7');
+  for(let i=0,x=0;x<W;i++,x+=BW)s+=`<image href="img/city/sky.webp" x="${i%2?-x-BW:x}" y="0" width="${BW+.5}" height="86" preserveAspectRatio="none"${i%2?' transform="scale(-1 1)"':''}/>`;
   s+=R(0,79,W,10,0,'#efe6d8');for(let x=0;x<W;x+=6)s+=R(x,79,.25,10,0,'#ddd2c0');
   s+=R(0,88.4,W,1.6,0,'#c9bba5')+R(0,90,W,10,0,'#4a4e69');for(let x=2;x<W;x+=10)s+=R(x,94.6,5,.8,.4,'#fff','opacity=".8"');
-  // street furniture between lots
-  for(let i=0;i<=S.lots.length;i++){const x=lotX(i)-1;
-    s+=i%2?R(x-.6,58,1.2,23,0,'#3a3a5c')+R(x-2.6,56,5.2,3,1.4,'#3a3a5c')+C(x,59.6,1.6,'#ffd23f'):R(x-1.2,66,2.4,15,.6,'#8d5a3b')+C(x,61,7,'#52b788')+C(x-4.5,66,5,'#40916c')+C(x+4.5,65,5,'#74c69d')}
+  // street trees and lamps between lots
+  for(let i=0;i<=S.lots.length;i++){const x=lotX(i)-1;s+=i%2?pic('lamp',x-4,83,8):pic('tree',x-11,83.5,22)}
   S.lots.forEach((t,i)=>{const x=lotX(i);
-    s+=`<g data-lot="${i}" class="lot${i===newLot?' new':''}"><rect x="${x+2}" y="14" width="${LOTW-4}" height="70" fill="transparent"/><svg x="${x+7}" y="18" width="60" height="64" viewBox="0 0 140 150" overflow="visible">${t?BT[t].face():emptyLot()}</svg>${S.build&&t?R(x+5,14,LOTW-10,68,4,'none','stroke="#ffd23f" stroke-width=".9" stroke-dasharray="3 2"'):''}</g>`});
-  s+=`<g><g transform="translate(0 0)">${R(0,89.5,16,5,2,'#ff5d8f')+P('M3 89.5L6 86H12L14 89.5Z','#ff5d8f')+P('M6.6 89.3L8 87H11.2L12.4 89.3Z','#cfefff')+C(4,95,1.8,'#2b2d42')+C(12,95,1.8,'#2b2d42')}</g><animateTransform attributeName="transform" type="translate" from="-20 0" to="${W+20} 0" dur="${W/9}s" repeatCount="indefinite"/></g>`;
-  s+=`<g><g>${R(0,92.5,12,5,2,'#ffd23f')+P('M2 92.5L4 89.5H9L11 92.5Z','#ffd23f')+C(3,98,1.6,'#2b2d42')+C(9.4,98,1.6,'#2b2d42')}</g><animateTransform attributeName="transform" type="translate" from="${W+10} 0" to="-20 0" dur="${W/7}s" repeatCount="indefinite"/></g>`;
+    s+=`<g data-lot="${i}" class="lot${i===newLot?' new':''}"><rect x="${x+2}" y="8" width="${LOTW-4}" height="76" fill="transparent"/>`+
+      (t?pic(t,x+6,83.5,62):pic('emptyLot',x+4,84.5,66)+C(x+37,52,7,'#fff','opacity=".92"')+R(x+36,47.5,2,9,1,'#ff5d8f')+R(x+32.5,51,9,2,1,'#ff5d8f'))+
+      `${S.build&&t?R(x+5,8,LOTW-10,74,4,'none','stroke="#ffd23f" stroke-width=".9" stroke-dasharray="3 2"'):''}</g>`});
+  // traffic
+  const lane=(n,y,w,dur,rev,beg=0)=>`<g><g${rev?` transform="scale(-1 1)"`:''}>${pic(n,rev?-w:0,y,w)}</g><animateTransform attributeName="transform" type="translate" from="${rev?W+30:-30} 0" to="${rev?-30:W+30} 0" dur="${dur}s" repeatCount="indefinite" begin="${-beg}s"/></g>`;
+  s+=lane('car',96,15,W/9)+lane('bus',96,26,W/6,0,W/12)+lane('icetruck',99.5,17,W/7,1)+lane('taxi',99.5,15,W/8,1);
   return`<svg viewBox="0 0 ${W} 100" preserveAspectRatio="none">${s}</svg>`}
 
 function render(){
@@ -246,9 +253,9 @@ function act(o){
   save();
 }
 function tapObj(o){if(o.ch)return tapChar(o);sel=o.id;act(o);renderLayer();showTB()}
-function headOf(c){const p=pos(c);return{x:p.x,y:p.y-18*c.s}}
+function headOf(c){const p=pos(c);return{x:p.x,y:p.y-oh(c)*.62}}
 function findSeat(o){
-  const hip={x:o.x,y:o.y-CHAR.HIP*o.s};let best=null,bd=1e9;
+  const hip={x:o.x,y:o.y-oh(o)*.45};let best=null,bd=1e9;
   B().objs.forEach(f=>{if(f.ch||!F[f.f].seats)return;F[f.f].seats.forEach((s,i)=>{
     if(B().objs.some(c=>c!==o&&c.ch&&c.sit&&c.sit.f===f.id&&c.sit.i===i))return;
     const sp=seatPoint(f,i);let d;
@@ -261,10 +268,26 @@ function eat(c){c.mood='yum';refresh(c);anim(c,'sq');say(c,rnd(['יאמי!','ט�
 /* ---------------- pointer ---------------- */
 let PT=null;
 const hit=(el,x,y)=>{if(!el||el.hidden||!el.offsetParent)return false;const r=el.getBoundingClientRect();return x>=r.left-6&&x<=r.right+6&&y>=r.top-6&&y<=r.bottom+6};
+/* pictures have see-through parts: a touch there goes to whatever is under it */
+const AM={};
+function alphaAt(img,x,y){const s=img.currentSrc||img.src;let m=AM[s];
+  if(!m){m=AM[s]={ok:false};if(img.complete&&img.naturalWidth){try{const W=Math.min(96,img.naturalWidth),H=Math.max(1,Math.round(W*img.naturalHeight/img.naturalWidth)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(img,0,0,W,H);m.d=g.getImageData(0,0,W,H).data;m.W=W;m.H=H;m.ok=true}catch(e){}}}
+  if(!m.ok)return 255;const r=img.getBoundingClientRect();
+  // undo rotation (lying) by mapping through the element's transform is costly; use the box for rotated pictures
+  if(img.closest('.zz'))return 255;
+  let u=(x-r.left)/r.width;const v=(y-r.top)/r.height;if(img.closest('.tf')&&/scaleX\(-1\)/.test(img.closest('.tf').style.transform))u=1-u;
+  if(u<0||u>1||v<0||v>1)return 0;
+  const px=Math.min(m.W-1,u*m.W|0),py=Math.min(m.H-1,v*m.H|0);return m.d[(py*m.W+px)*4+3]}
+function pickOb(e){
+  const off=[];let el=null;
+  for(let n=0;n<8;n++){const t=document.elementFromPoint(e.clientX,e.clientY);const o=t&&t.closest&&t.closest('.ob');if(!o)break;
+    if(t.classList.contains('art')&&alphaAt(t,e.clientX,e.clientY)<40){off.push(t);t.style.pointerEvents='none';continue}
+    el=o;break}
+  off.forEach(t=>t.style.pointerEvents='');return el}
 function wpt(x,y){const r=st.getBoundingClientRect();return{x:cam()+(x-r.left)/U,y:(y-r.top)/U}}
 st.addEventListener('pointerdown',e=>{
   if(PT||e.button>0||e.target.closest('.ui'))return;
-  const el=e.target.closest('.ob');
+  const el=pickOb(e);
   PT={sx:e.clientX,sy:e.clientY,lx:e.clientX,lt:performance.now(),v:0,moved:false,mode:el?'obj':'pan',el,o:el?find(el.dataset.id):null,target:e.target,e,w0:wpt(e.clientX,e.clientY)};
   stopGlide();
 });
@@ -331,7 +354,7 @@ function anim2(el){el.classList.remove('bump');void el.offsetWidth;el.classList.
 function makeSpawn(spec){
   const [k,v]=spec.split(':');
   if(k==='f')return mkF(v,0,0);
-  if(k==='c'){const look=tempChars[+v];tempChars[+v]=randLook();setTimeout(()=>sheetSt&&sheetSt.mode==='chars'&&renderSheet(),0);return newChar(0,0,look)}
+  if(k==='c')return newChar(0,0,Object.assign({},tempChars[+v]))
   if(k==='b'){const i=S.bag.findIndex(o=>o.id===v);if(i<0)return null;const o=S.bag.splice(i,1)[0];$('#bagN').textContent=S.bag.length||'';setTimeout(()=>sheetSt&&sheetSt.mode==='bag'&&renderSheet(),0);return o}
   return null;
 }
@@ -394,27 +417,17 @@ function renderSheet(){
       <div class="row"><span>רצפה</span>${FLOORP.map((n,i)=>`<button class="pt${r.floor[0]===i?' on':''}" data-fp="${i}" title="${n}">${pv(floorPat,i,fc,'pf'+i)}</button>`).join('')}</div>
       <div class="row"><span>צבע רצפה</span>${FLOORC.map((c,i)=>`<button class="sw${r.floor[1]===i?' on':''}" style="background:${c}" data-fc="${i}" aria-label="צבע רצפה"></button>`).join('')}</div></div>`;
   }else if(m==='chars'){
-    head=`<b>דמויות</b><div class="tabs"><button data-more="1">עוד דמויות</button></div>`;
-    body=`<div class="grid">${tempChars.map((l,i)=>`<button class="tile ct" data-spawn="c:${i}">${charSVG(l)}</button>`).join('')}</div><p class="tip">גוררים דמות אל הבית. נוגעים בדמות בבית כדי להחליף לה בגדים</p>`;
+    head=`<b>דמויות</b>`;
+    body=`<div class="grid">${tempChars.map((l,i)=>`<button class="tile ct" data-spawn="c:${i}">${charSVG(l)}<span>${CHAR.BY[l.k].n}</span></button>`).join('')}</div><p class="tip">גוררים דמות אל הבית. נוגעים בדמות בבית כדי להחליף לה בגדים</p>`;
   }else if(m==='ward'){
     const c=sel&&find(sel);if(!c||!c.ch){closeSheet();return}
-    const T=[['body','גוף ופנים'],['hair','שיער'],['hat','כובעים'],['gl','משקפיים'],['top','חולצות ושמלות'],['bot','מכנסיים וחצאיות'],['shoe','נעליים']];
-    const tab=sheetSt.tab||'top';sheetSt.tab=tab;
-    head=`<b>ארון הבגדים</b><div class="tabs">${T.map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}<button data-dice="1" class="dice">הפתעה!</button></div>`;
-    const opts=(k,list,vb)=>list.map((n,i)=>`<button class="tile ot${c.look[k]===i?' on':''}" data-k="${k}" data-n="${i}" title="${n}">${charSVG(Object.assign({},c.look,{[k]:i}),'stand','happy',false,vb)}<span>${n}</span></button>`).join('');
-    const sws=(k,list)=>`<div class="row">${list.map(v=>sw(k,v,c.look[k]===v)).join('')}</div>`;
-    const map={body:()=>sws('skin',SKIN)+`<div class="grid g1">${opts('eyes',OPT.eyes,HEADVB)}</div>`,
-      hair:()=>sws('hc',HAIRC)+`<div class="grid g1">${opts('hs',OPT.hs,HEADVB)}</div>`,
-      hat:()=>sws('hatc',CLOTH)+`<div class="grid g1">${opts('hat',OPT.hat,HEADVB)}</div>`,
-      gl:()=>`<div class="grid g1">${opts('gl',OPT.gl,HEADVB)}</div>`,
-      top:()=>sws('tc',CLOTH)+`<div class="grid g1">${opts('top',OPT.top,FULLVB)}</div>`,
-      bot:()=>sws('bc',CLOTH)+`<div class="grid g1">${opts('bot',OPT.bot,FULLVB)}</div>`,
-      shoe:()=>sws('sc',CLOTH)+`<div class="grid g1">${opts('shoe',OPT.shoe,FULLVB)}</div>`};
-    body=map[tab]();
+    c.look=CHAR.fix(c.look);const who=CHAR.BY[c.look.k];
+    head=`<b>הבגדים של ${who.n}</b><div class="tabs"><button data-dice="1" class="dice">הפתעה!</button></div>`;
+    body=`<div class="grid g1">${who.o.map((n,i)=>`<button class="tile ot${(c.look.o||0)===i?' on':''}" data-k="o" data-n="${i}" title="${n}">${charSVG({k:c.look.k,o:i})}<span>${n}</span></button>`).join('')}</div><p class="tip">נוגעים בתלבושת כדי להחליף</p>`;
   }else if(m==='build'){
     const i=sheetSt.arg,cur=S.lots[i];
     head=`<b>${cur?'להחליף את '+BT[cur].n+'?':'מה נבנה כאן?'}</b><div class="tabs">${cur?'<button data-demolish="1" class="warn">להרוס</button>':''}</div>`;
-    body=`<div class="grid g1">${Object.entries(BT).map(([k,b])=>`<button class="tile bt${k===cur?' on':''}" data-build="${k}"><svg viewBox="-4 -14 148 168">${b.face()}</svg><span>${b.n}</span></button>`).join('')}</div>${cur?'<p class="tip">בבנייה חדשה כל מה שבתוך הבניין הישן נעלם</p>':''}`;
+    body=`<div class="grid g1">${Object.entries(BT).map(([k,b])=>`<button class="tile bt${k===cur?' on':''}" data-build="${k}"><img class="art" src="img/city/${k}.webp" alt="" draggable="false"><span>${b.n}</span></button>`).join('')}</div>${cur?'<p class="tip">בבנייה חדשה כל מה שבתוך הבניין הישן נעלם</p>':''}`;
   }else if(m==='bag'){
     head=`<b>התיק שלי</b>`;
     body=S.bag.length?`<div class="grid">${S.bag.map(o=>`<button class="tile${o.ch?' ct':''}" data-spawn="b:${o.id}">${o.ch?charSVG(o.look):furnSVG(F[o.f],o.c,o.on)}</button>`).join('')}</div><p class="tip">גוררים מהתיק אל הבניין</p>`
@@ -426,7 +439,6 @@ sheet.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.dataset.spawn)return;const D=b.dataset;
   if(D.close){closeSheet();return}
   if(D.tab){sheetSt.tab=D.tab;renderSheet();SND.click();return}
-  if(D.more){tempChars=tempChars.map(()=>randLook());renderSheet();SND.magic();return}
   if(sheetSt.mode==='decor'){
     if(D.room){glideTo(roomStarts(B())[clamp(curRoom()+(+D.room),0,B().rooms.length-1)]+B().rooms[clamp(curRoom()+(+D.room),0,B().rooms.length-1)].w/2-VW/2);setTimeout(renderSheet,480);SND.click();return}
     const r=B().rooms[curRoom()];
@@ -434,7 +446,7 @@ sheet.addEventListener('click',e=>{
     bg.innerHTML=roomsSVG(B());renderSheet();SND.pop();save();return}
   if(sheetSt.mode==='ward'){
     const c=sel&&find(sel);if(!c)return;
-    if(D.dice){c.look=randLook();SND.magic()}else if(D.n!==undefined){c.look[D.k]=+D.n;SND.pop()}else if(D.k){c.look[D.k]=D.v;SND.pop()}
+    if(D.dice){const n=CHAR.BY[c.look.k].o.length;c.look.o=((c.look.o||0)+1+Math.floor(Math.random()*(n-1)))%n;SND.magic()}else if(D.n!==undefined){c.look[D.k]=+D.n;SND.pop()}else if(D.k){c.look[D.k]=D.v;SND.pop()}
     refresh(c);anim(c,'hop');say(c,rnd(['יפה לי?','וואו!','סטייל!','אני אוהב את זה','מושלם']));renderSheet();save();return}
   if(sheetSt.mode==='build'){
     const i=sheetSt.arg;

@@ -29,6 +29,9 @@ svg{display:block}
 .ob{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
 .ob svg{width:100%;height:auto;overflow:visible}
 .ob svg *{pointer-events:visiblePainted;cursor:grab}
+.ob img.art{display:block;width:100%;height:auto;pointer-events:auto;cursor:grab;-webkit-user-drag:none;user-select:none}
+.ob.drag img.art{cursor:grabbing}
+.ob:not([data-on="0"]):not(.ch) .an{filter:drop-shadow(0 0 calc(var(--u)*1.4) #ffe27a) brightness(1.06)}
 .ob .an,.ob .tf{transform-origin:50% 100%}
 .ob.slide{transition:left .6s cubic-bezier(.3,1.2,.5,1)}
 .ob.drag{filter:drop-shadow(0 calc(var(--u)*2) calc(var(--u)*1.2) rgba(0,0,0,.28))}
@@ -117,11 +120,12 @@ body[data-v=city] .bld-only,body[data-v=bld] .city-only{display:none}
 .tile{height:92px;border-radius:18px;background:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;touch-action:pan-x;transition:transform .12s}
 .tile:active{transform:scale(.94)}
 .tile svg{width:100%;height:56px;pointer-events:none;overflow:visible}
+.tile img.art{width:100%;height:56px;object-fit:contain;pointer-events:none}
 .tile span{font-size:12.5px;line-height:1.1;text-align:center;opacity:.85;pointer-events:none}
-.tile.ct{height:120px}.tile.ct svg{height:104px}
+.tile.ct{height:150px}.tile.ct svg,.tile.ct img.art{height:118px}
 .grid:has(.ct){grid-template-rows:repeat(1,auto)}
-.tile.ot{height:112px}.tile.ot svg{height:78px}
-.tile.bt{height:128px}.tile.bt svg{height:96px}
+.tile.ot{height:150px}.tile.ot svg,.tile.ot img.art{height:118px}
+.tile.bt{height:128px}.tile.bt svg,.tile.bt img.art{height:96px}
 .tile.on{box-shadow:inset 0 0 0 3px var(--pink);background:light-dark(#ffe3ec,#3e2f5a)}
 .rows{display:grid;gap:8px}
 .row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
@@ -133,7 +137,7 @@ body[data-v=city] .bld-only,body[data-v=bld] .city-only{display:none}
 .pt.on{box-shadow:0 0 0 3px var(--sheet),0 0 0 6px var(--pink)}
 .tip{margin:4px 2px 0;font-size:13px;opacity:.7;font-weight:500}
 .empty{margin:8px 2px 16px;font-size:16px;font-weight:500;opacity:.85;max-width:60ch}
-@media(max-height:520px){#sheet{max-height:62vh}.sh-head{padding:8px 10px 6px}.sh-head>b{display:none}.grid{grid-auto-columns:74px;grid-template-rows:auto}.tile{height:74px;border-radius:14px}.tile svg{height:44px}.tile span{display:none}.tile.ot{height:84px}.tile.ot svg{height:70px}.tile.ct{height:96px}.tile.ct svg{height:86px}.tile.bt{height:96px}.tile.bt svg{height:80px}.sw{width:32px;height:32px}.pt{width:38px;height:38px}.row{margin-bottom:4px}.tip{display:none}.pill{min-height:42px}#title{padding:9px 14px}}
+@media(max-height:520px){#sheet{max-height:62vh}.sh-head{padding:8px 10px 6px}.sh-head>b{display:none}.grid{grid-auto-columns:74px;grid-template-rows:auto}.tile{height:74px;border-radius:14px}.tile svg,.tile img.art{height:44px}.tile span{display:none}.tile.ot{height:96px}.tile.ot svg,.tile.ot img.art{height:86px}.tile.ct{height:96px}.tile.ct svg,.tile.ct img.art{height:86px}.tile.bt{height:96px}.tile.bt svg,.tile.bt img.art{height:80px}.sw{width:32px;height:32px}.pt{width:38px;height:38px}.row{margin-bottom:4px}.tip{display:none}.pill{min-height:42px}#title{padding:9px 14px}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -161,6 +165,7 @@ body[data-v=city] .bld-only,body[data-v=bld] .city-only{display:none}
   <div id="sheet" class="ui" hidden></div>
 </div>
 <script src="art.js"></script>
+<script src="assets.js"></script>
 <script src="chars.js"></script>
 <script src="game.js"></script>
 </body>
