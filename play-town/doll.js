@@ -4,6 +4,7 @@
    1530x656 for lying). Standing and sitting share the head; sleeping is a lying picture with its own hair layers. */
 (function(){
 const P='doll/',M=window.DOLLMETA||{};
+const url=f=>window.DOLLSRC?window.DOLLSRC[f]:P+f; // DOLLSRC: pictures built into one file
 const CATS=[
  {k:'skin',n:'צבע עור',o:[['base','#f2bf9c'],['fair','#f6d3c4'],['tan','#d49a6e'],['dark','#7a4a2e']]},
  {k:'hair',n:'תסרוקת',o:['none','hair_long','hair_straight','hair_mermaid','hair_halfup','hair_pony','hair_pig','hair_bun','hair_braids','hair_bob','hair_puffs','hair_afro','hair_curly','hair_boy','hair_spiky']},
@@ -36,8 +37,9 @@ function full(d,k,v){if(v==='none')return v;
   return v}
 const frk=d=>'fx_freckles'+(d.xc&&d.xc!=='light'?'_'+d.xc:'');
 const names=(d,k,v)=>k==='fx'?(v==='fx_both'?['fx_blush',frk(d)]:v==='fx_freckles'?[frk(d)]:[v]):[full(d,k,v)];
-const src=(n,s)=>P+(s&&s!=='base'?n+'__'+s:n)+'.webp';
-const skinSrc=(s,pre)=>P+pre+(s==='base'?'base':'skin_'+s)+'.webp';
+// each picture holds the 4 skin tones one under another
+const SK={base:0,fair:1,tan:2,dark:3};
+const SZ={base:[0,0,832,1248],sit_base:[0,0,832,1248],lie_base:[0,0,1530,656]};
 function random(){const d={};
   for(const c of CATS){const a=c.o.filter(x=>['hair','top','shirt','pants','shoe'].includes(c.k)?x!=='none':true);const x=rnd(a);d[c.k]=Array.isArray(x)?x[0]:x}
   d.hc=rnd(COLS.hair[2])[0];d.lc=rnd(COLS.mouth[2])[0];d.bc=Math.random()<.7?'brown':rnd(COLS.brow[2])[0];d.xc=rnd(COLS.fx[2])[0];
@@ -46,19 +48,19 @@ function random(){const d={};
   return d}
 function fix(d){if(!d||typeof d!=='object')return random();if(!d.nose||d.nose==='none')d.nose='nose_button';if(!d.eye)d.eye='eye_brown';if(!d.mouth)d.mouth='mouth_soft';if(!d.skin)d.skin='base';return d}
 const pc=(v,t)=>(v/t*100).toFixed(3)+'%';
-function lay(n,s,box){const m=M[n];if(!m)return'';const[x,y,w,h]=m;
-  return`<img src="${src(n,s)}" alt="" draggable="false" style="left:${pc(x-box[0],box[2])};top:${pc(y-box[1],box[3])};width:${pc(w,box[2])}">`}
+function lay(n,s,box,extra=''){const m=M[n]||SZ[n];if(!m)return'';const[x,y,w,h]=m;
+  return`<span class="dp" style="left:${pc(x-box[0],box[2])};top:${pc(y-box[1],box[3])};width:${pc(w,box[2])};aspect-ratio:${w}/${h};${extra}"><img src="${url(n+'.webp')}" alt="" draggable="false" style="top:-${(SK[s]||0)*100}%"></span>`}
 function maskCSS(urls){if(!urls.length)return'';const m=urls.map(u=>`url(${u})`).join(',');
   return`-webkit-mask-image:${m};mask-image:${m};-webkit-mask-size:100% 100%;mask-size:100% 100%;mask-composite:intersect;-webkit-mask-composite:source-in;`}
 // the layers of a doll in a pose, as html (positioned in % of the pose box)
 function inner(d,pose){d=fix(d);const s=d.skin;
-  if(pose==='sleep'){const b=BOX.sleep,W=1530,H=656;let h=`<img src="${skinSrc(s,'lie_')}" alt="" draggable="false" style="left:${pc(-b[0],b[2])};top:${pc(-b[1],b[3])};width:${pc(W,b[2])}">`;
+  if(pose==='sleep'){const b=BOX.sleep;let h=lay('lie_base',s,b);
     if(d.hair&&d.hair!=='none')h+=lay('lie_'+full(d,'hair',d.hair),s,b);return h}
-  const sit=pose==='sit',b=sit?BOX.sit:BOX.stand,W=832,H=1248,pre=sit?'sit_':'';
+  const sit=pose==='sit',b=sit?BOX.sit:BOX.stand;
   const cuts=[];
-  if(!sit)ORDER.forEach(k=>{if(d[k]&&d[k]!=='none'&&!hidden(d,k)&&CUT.includes(d[k]))cuts.push(P+'cut_'+d[k]+'.png')});
-  if(d.pants&&d.pants!=='none'&&!hidden(d,'pants'))cuts.push(P+(sit?'cut_sit_pantsany':'cut_pantsany')+'.png');
-  let h=`<img src="${skinSrc(s,pre)}" alt="" draggable="false" style="left:${pc(-b[0],b[2])};top:${pc(-b[1],b[3])};width:${pc(W,b[2])};${maskCSS(cuts)}">`;
+  if(!sit)ORDER.forEach(k=>{if(d[k]&&d[k]!=='none'&&!hidden(d,k)&&CUT.includes(d[k]))cuts.push(url('cut_'+d[k]+'.png'))});
+  if(d.pants&&d.pants!=='none'&&!hidden(d,'pants'))cuts.push(url((sit?'cut_sit_pantsany':'cut_pantsany')+'.png'));
+  let h=lay(sit?'sit_base':'base',s,b,maskCSS(cuts));
   for(const k of ORDER){if(!d[k]||d[k]==='none'||hidden(d,k))continue;
     const clothes=['pants','shoe','shirt','top'].includes(k);
     for(const n of names(d,k,d[k]))h+=lay((sit&&clothes?'sit_':'')+n,s,b)}
@@ -69,11 +71,11 @@ function thumb(d,k,v){
   if(k==='skin'){const c=CATS[0].o.find(o=>o[0]===v);return`<span class="dsw" style="background:radial-gradient(circle at 35% 30%,#fff6,transparent 45%),${c[1]}"></span>`}
   if(v==='none')return`<span class="dno">✕</span>`;
   const t=Object.assign({},d,{[k]:v}),box=FOCUS[k],b=[box[0],box[1],box[2],box[2]];let h='';
-  if(k!=='top'&&k!=='hair')h+=`<img src="${skinSrc(t.skin,'')}" alt="" draggable="false" style="left:${pc(-b[0],b[2])};top:${pc(-b[1],b[3])};width:${pc(832,b[2])};opacity:.9">`;
+  if(k!=='top'&&k!=='hair')h+=lay('base',t.skin,b,'opacity:.9;');
   for(const n of names(t,k,v))h+=lay(n,t.skin,b);
   return`<span class="dth">${h}</span>`}
 // set one option, keeping outfits and separates apart
 function set(d,k,v){d[k]=v;if(k==='top'&&v!=='none'){d.shirt='none';d.pants='none'}if(['shirt','pants','shoe'].includes(k)&&v!=='none')d.top='none';
   if(k==='shirt'||k==='pants'){}}
-window.DOLL={CATS,COLS,BOX,random,fix,html,thumb,set};
+window.DOLL={CATS,COLS,BOX,ORDER,CUT,FOCUS,SK,random,fix,html,thumb,set,names,lay,maskCSS,hidden};
 })();

@@ -10,8 +10,9 @@ html,body{margin:0;height:100%;font-family:"Varela Round","Rubik",system-ui,sans
 #app{display:flex;height:100%;gap:10px;padding:10px}
 #stage{flex:1 1 50%;position:relative;display:flex;align-items:flex-end;justify-content:center;min-width:0}
 #stage:before{content:"";position:absolute;left:12%;right:12%;bottom:2%;height:5%;border-radius:50%;background:rgba(80,40,60,.15);filter:blur(6px)}
-#doll{position:relative;height:96%;aspect-ratio:832/1248;direction:ltr}
-#doll img{position:absolute;pointer-events:none}
+#doll{position:relative;height:96%;direction:ltr}
+#doll .dl{height:100%;width:auto}
+.dl{position:relative;display:block;direction:ltr;pointer-events:none}.dp{position:absolute;display:block;overflow:hidden}.dp img{position:absolute;left:0;display:block;width:100%;max-width:none;height:auto;pointer-events:none}
 #doll.pop{animation:pop .35s}
 @keyframes pop{40%{transform:scale(1.04,.97)}}
 #panel{flex:1 1 50%;display:flex;flex-direction:column;background:rgba(255,255,255,.75);border-radius:26px;box-shadow:0 6px 24px rgba(120,60,90,.15);padding:12px;min-width:0}
@@ -21,8 +22,9 @@ html,body{margin:0;height:100%;font-family:"Varela Round","Rubik",system-ui,sans
 #opts{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;align-content:start;padding:4px}
 .op{height:0;padding-top:100%;border-radius:20px;background:#fff7fa;border:3px solid transparent;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .op.on{border-color:#ff6f9a;background:#ffe3ec}
-.op .th{position:absolute;inset:0;direction:ltr}
-.op .th img{position:absolute}
+.op .dth{position:absolute;inset:0;direction:ltr}
+.op .dsw{position:absolute;inset:18%;border-radius:50%;box-shadow:inset 0 -6px 10px rgba(0,0,0,.18)}
+.op .dno{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#d9a}
 .sw{position:absolute;inset:18%;border-radius:50%;box-shadow:inset 0 -6px 10px rgba(0,0,0,.18)}
 #hc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 4px 10px;font-size:16px;color:#7a3e5c}
 #hc b{width:40px;height:40px;border-radius:50%;cursor:pointer;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
@@ -43,88 +45,25 @@ html,body{margin:0;height:100%;font-family:"Varela Round","Rubik",system-ui,sans
     <button id="rand">🎲 הפתעה!</button>
   </div>
 </div>
+<script src="doll/meta.js"></script>
+<script src="doll.js"></script>
 <script>
-const P='doll/';
-const W=832,H=1248;
-const CATS=[
- {k:'skin',n:'צבע עור',o:[['base','#f2bf9c'],['fair','#f6d3c4'],['tan','#d49a6e'],['dark','#7a4a2e']]},
- {k:'hair',n:'תסרוקת',o:['none','hair_long','hair_straight','hair_mermaid','hair_halfup','hair_pony','hair_pig','hair_bun','hair_braids','hair_bob','hair_puffs','hair_afro','hair_curly','hair_boy','hair_spiky']},
- {k:'eye',n:'עיניים',o:['eye_brown','eye_brown_lash','eye_blue','eye_blue_lash','eye_green','eye_green_lash','eye_hazel','eye_hazel_lash','eye_grey','eye_grey_lash','eye_amber','eye_amber_lash','eye_almond','eye_almond_lash','eye_mono','eye_mono_lash','eye_big','eye_big_lash']},
- {k:'brow',n:'גבות',o:['none','brow_soft','brow_thick','brow_straight','brow_thin','brow_bushy','brow_round']},
- {k:'nose',n:'אף',o:['nose_button','nose_round','nose_freckle']},
- {k:'mouth',n:'פה',o:['mouth_soft','mouth_sweet','mouth_full','mouth_pout','mouth_o','mouth_sad']},
- {k:'fx',n:'סומק ונמשים',o:['none','fx_blush','fx_freckles','fx_both']},
- {k:'shirt',n:'חולצות',o:['none','shirt_tee','shirt_stripe','shirt_rainbow','shirt_bolt','shirt_lilac','shirt_sweat','shirt_zip','shirt_flannel']},
- {k:'pants',n:'מכנסיים',o:['none','pants_jeans','pants_leggings','pants_floral','pants_jogger','pants_cargo','pants_shorts','pants_skirt']},
- {k:'shoe',n:'נעליים',o:['none','shoe_white','shoe_pink','shoe_high','shoe_boots','shoe_run','shoe_canvas','shoe_flats','shoe_sandal','shoe_rain','shoe_bunny']},
- {k:'top',n:'תלבושות',o:['none','top_unicorn','top_skater','top_hero','top_princess','top_astro','top_denim','top_soccer','top_winter','top_overalls','top_dress','top_hoodie','top_pjs','top_ballet','top_rain']},
-];
-const ORDER=['pants','shoe','shirt','top','fx','nose','mouth','eye','brow','hair'];
-// thumbnail focus boxes [x,y,size] in doll coords
-const FOCUS={hair:[176,0,480],eye:[296,170,240],brow:[296,150,240],nose:[336,240,160],mouth:[316,250,200],fx:[286,210,260],top:[166,340,500],shirt:[166,330,500],pants:[196,560,440],shoe:[266,980,300]};
-let M={},st=JSON.parse(localStorage.getItem('doll4')||'null')||{skin:'base',hc:'brown',hair:'hair_long',eye:'eye_brown',brow:'brow_soft',nose:'nose_button',mouth:'mouth_soft',fx:'none',lc:'nat',bc:'brown',xc:'light',shirt:'shirt_tee',pants:'pants_jeans',shoe:'shoe_white',top:'none'};
-if(!st.nose||st.nose==='none')st.nose='nose_button';
+let st=JSON.parse(localStorage.getItem('doll4')||'null');st=st?DOLL.fix(st):DOLL.random();
 let tab='hair';
-const HC=[['brown','חום','#6b4226'],['black','שחור','#1d1a1a'],['blonde','בלונדיני','#e2b866'],['ginger','ג׳ינג׳י','#b5512a'],['pink','ורוד','#e8a0b8'],['purple','סגול','#9479c4']];
-const LC=[['nat','טבעי','#e7a89a'],['pink','ורוד','#ec6f9a'],['coral','אלמוג','#f2846a'],['berry','פטל','#9e2343']];
-const full=(k,v)=>{if(v==='none')return v;
-  if(k==='hair')return v+'_'+(st.hc||'brown');
-  if(k==='brow'&&st.bc&&st.bc!=='brown')return v+'_'+st.bc;
-  if(k==='mouth'){const n=v+'_'+(st.lc||'nat');return M[n]?n:v+'_nat'}
-  return v};
-const frk=()=>'fx_freckles'+(st.xc&&st.xc!=='light'?'_'+st.xc:'');
-const names=(k,v)=>k==='fx'?(v==='fx_both'?['fx_blush',frk()]:v==='fx_freckles'?[frk()]:[v]):[full(k,v)];
-const BC=[['brown','חום','#4a3324'],['black','שחור','#1b1716'],['blonde','בלונדיני','#c9a25c'],['ginger','ג׳ינג׳י','#9c4a26']];
-const XC=[['light','ג׳ינג׳י בהיר','#d6804e'],['ginger','ג׳ינג׳י','#c4602e'],['brown','חום','#965c3a'],['dark','חום כהה','#66402a']];
-const hidden=k=>(st.top&&st.top!=='none'&&['shirt','pants','shoe'].includes(k));
-const src=(n,s)=>P+(s==='base'?n:n+'__'+s)+'.webp';
-const cutSrc=n=>P+'cut_'+n+'.png';
-const CUT=['pants_floral','pants_jeans','pants_jogger','pants_leggings','top_astro','top_ballet','top_hoodie','top_pjs','top_princess','top_rain','top_soccer','top_winter'];
-const skinSrc=s=>P+(s==='base'?'base':'skin_'+s)+'.webp';
-const pct=(v,t)=>(v/t*100)+'%';
-function layerImg(n,s,box){ // box: [x,y,size] or null for full doll
-  const [x,y]=M[n];const i=new Image();i.src=src(n,s);i.draggable=false;
-  i.onload=()=>{const w=i.naturalWidth,h=i.naturalHeight;
-    if(box){const [bx,by,bs]=box;i.style.left=pct(x-bx,bs);i.style.top=pct(y-by,bs);i.style.width=pct(w,bs);}
-    else{i.style.left=pct(x,W);i.style.top=pct(y,H);i.style.width=pct(w,W);}
-  };return i;
-}
-function draw(){
-  const d=document.getElementById('doll');d.innerHTML='';
-  const b=new Image();b.src=skinSrc(st.skin);b.style.cssText='left:0;top:0;width:100%';
-  const cuts=ORDER.filter(k=>st[k]&&st[k]!=='none'&&!hidden(k)&&CUT.includes(st[k])).map(k=>`url(${cutSrc(st[k])})`);
-  if(st.pants&&st.pants!=='none'&&!hidden('pants'))cuts.push(`url(${cutSrc('pantsany')})`);
-  if(cuts.length){const m=cuts.join(',');b.style.webkitMaskImage=m;b.style.maskImage=m;b.style.webkitMaskSize=b.style.maskSize='100% 100%';b.style.maskComposite='intersect';b.style.webkitMaskComposite='source-in';}
-  d.appendChild(b);
-  for(const k of ORDER){if(st[k]&&st[k]!=='none'&&!hidden(k))for(const n of names(k,st[k]))d.appendChild(layerImg(n,st.skin,null))}
-  localStorage.setItem('doll4',JSON.stringify(st));
-}
-function thumb(c,o){
-  const el=document.createElement('div');el.className='op'+(st[c.k]===(Array.isArray(o)?o[0]:o)?' on':'');
-  if(c.k==='skin'){const s=document.createElement('div');s.className='sw';s.style.background=`radial-gradient(circle at 35% 30%,#fff6,transparent 45%),${o[1]}`;el.appendChild(s);}
-  else if(o==='none'){el.innerHTML='<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#d9a">✕</div>'}
-  else{const th=document.createElement('div');th.className='th';const box=FOCUS[c.k];
-    // show the doll head/body faintly under face parts for context
-    if(c.k!=='top'&&c.k!=='hair'){const b=new Image();b.src=skinSrc(st.skin);b.style.cssText=`left:${pct(-box[0],box[2])};top:${pct(-box[1],box[2])};width:${pct(W,box[2])};opacity:.9`;th.appendChild(b)}
-    for(const n of names(c.k,o))th.appendChild(layerImg(n,st.skin,box));el.appendChild(th);}
-  el.onclick=()=>{st[c.k]=Array.isArray(o)?o[0]:o;if(c.k==='top'&&st.top!=='none'){st.shirt='none';st.pants='none'}if(['shirt','pants','shoe'].includes(c.k))st.top='none';draw();opts();const d=document.getElementById('doll');d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')};
-  return el;
-}
+const $=id=>document.getElementById(id);
+function draw(){$('doll').innerHTML=DOLL.html(st,'stand');localStorage.setItem('doll4',JSON.stringify(st))}
+function bounce(){const d=$('doll');d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')}
 function opts(){
-  const t=document.getElementById('tabs');t.innerHTML='';
-  for(const c of CATS){const b=document.createElement('button');b.textContent=c.n;b.className=c.k===tab?'on':'';b.onclick=()=>{tab=c.k;opts()};t.appendChild(b)}
-  const hc=document.getElementById('hc');hc.innerHTML='';hc.style.display=tab==='hair'?'flex':'none';
-  hc.style.display=['hair','mouth','brow','fx'].includes(tab)?'flex':'none';
-  const row=(label,list,key,def)=>{hc.append(label);for(const [k,n,bg] of list){const b=document.createElement('b');b.title=n;b.style.background=bg;if((st[key]??def)===k)b.className='on';b.onclick=()=>{st[key]=k;draw();opts()};hc.appendChild(b)}};
-  if(tab==='hair')row('צבע שיער:',HC,'hc','brown');
-  if(tab==='mouth')row('צבע שפתיים:',LC,'lc','nat');
-  if(tab==='brow')row('צבע גבות:',BC,'bc','brown');
-  if(tab==='fx')row('צבע נמשים:',XC,'xc','light');
-  const o=document.getElementById('opts');o.innerHTML='';const c=CATS.find(c=>c.k===tab);
-  for(const x of c.o)o.appendChild(thumb(c,x));
+  const t=$('tabs');t.innerHTML='';
+  for(const c of DOLL.CATS){const b=document.createElement('button');b.textContent=c.n;b.className=c.k===tab?'on':'';b.onclick=()=>{tab=c.k;opts()};t.appendChild(b)}
+  const hc=$('hc'),col=DOLL.COLS[tab];hc.innerHTML='';hc.style.display=col?'flex':'none';
+  if(col){hc.append(col[1]+':');for(const [k,n,bg] of col[2]){const b=document.createElement('b');b.title=n;b.style.background=bg;if((st[col[0]]||col[2][0][0])===k)b.className='on';b.onclick=()=>{st[col[0]]=k;draw();opts()};hc.appendChild(b)}}
+  const o=$('opts');o.innerHTML='';const c=DOLL.CATS.find(c=>c.k===tab);
+  for(const x of c.o){const v=Array.isArray(x)?x[0]:x;const el=document.createElement('div');el.className='op'+(st[tab]===v?' on':'');el.innerHTML=DOLL.thumb(st,tab,v);
+    el.onclick=()=>{DOLL.set(st,tab,v);draw();opts();bounce()};o.appendChild(el)}
 }
-document.getElementById('rand').onclick=()=>{for(const c of CATS){const a=c.o.filter(x=>['hair','top','shirt','pants','shoe'].includes(c.k)?x!=='none':true);const x=a[Math.floor(Math.random()*a.length)];st[c.k]=Array.isArray(x)?x[0]:x}st.hc=HC[Math.floor(Math.random()*HC.length)][0];st.lc=LC[Math.floor(Math.random()*LC.length)][0];st.bc=Math.random()<.7?'brown':BC[Math.floor(Math.random()*BC.length)][0];st.xc=XC[Math.floor(Math.random()*XC.length)][0];if(Math.random()<.75)st.top='none';else{st.shirt='none';st.pants='none'}draw();opts();const d=document.getElementById('doll');d.classList.remove('pop');void d.offsetWidth;d.classList.add('pop')};
-fetch(P+'meta.json').then(r=>r.json()).then(m=>{M=m;draw();opts()}).catch(()=>{M=window.DOLLMETA;draw();opts()});
+$('rand').onclick=()=>{st=DOLL.random();draw();opts();bounce()};
+draw();opts();
 </script>
 </body>
 </html>
