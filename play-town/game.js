@@ -4,7 +4,7 @@ const {F,CATS,BT,WALLC,FLOORC,WALLP,FLOORP,wallPat,floorPat,emptyLot,sh,R,C,E,P,
 const {charSVG,randLook}=CHAR;
 /* furniture pictures: match each item's box to its picture, keeping where its seats sit */
 const SEATY={sofa:.56,armchair:.56,beanbag:.5,barberChair:.47};
-Object.values(F).forEach(d=>{const im=IMG.f[d.id];if(!im)return;const nh=d.vb[0]*im[1]/im[0],k=nh/d.vb[1];(d.seats||[]).forEach(s=>s.y=SEATY[d.id]&&s.p!=='lie'?SEATY[d.id]*nh:s.y*k);d.vb=[d.vb[0],nh]});
+Object.values(F).forEach(d=>{const im=IMG.f[d.id];if(!im)return;if(window.FCOL&&FCOL[d.id]){d.pal=FCOL[d.id];d.d=0}else delete d.pal;const nh=d.vb[0]*im[1]/im[0],k=nh/d.vb[1];(d.seats||[]).forEach(s=>s.y=SEATY[d.id]&&s.p!=='lie'?SEATY[d.id]*nh:s.y*k);d.vb=[d.vb[0],nh]});
 const $=s=>document.querySelector(s);
 const st=$('#stage'),view=$('#view'),world=$('#world'),bg=$('#bg'),layer=$('#layer'),tb=$('#tb'),sheet=$('#sheet'),trash=$('#trash'),bagBtn=$('#bagBtn'),chips=$('#chips'),hint=$('#hint');
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -74,7 +74,7 @@ function newChar(x,y,look){return{id:uid(),ch:1,look:look||randLook(),x,y,fl:Mat
 function makeBld(t){
   const p=BP[t],starts=[];let a=0;
   const rooms=p.rooms.map(r=>{starts.push(a);a+=r[1];return{n:r[0],w:r[1],wall:[r[2],r[3]],floor:[r[4],r[5]]}});
-  const objs=p.objs.map(([ri,f,x,y,c,fl,on])=>({id:uid(),f,x:starts[ri]+x,y,c:c??F[f].d??0,fl:!!fl,s:1,on:on??F[f].on??0}));
+  const objs=p.objs.map(([ri,f,x,y,c,fl,on])=>({id:uid(),f,x:starts[ri]+x,y,c:IMG.f[f]?0:c??F[f].d??0,fl:!!fl,s:1,on:on??F[f].on??0}));
   p.chars.forEach(s=>{if(s[1]==='sit'){const c=newChar(0,0);c.sit={f:objs[s[2]].id,i:s[3]};objs.push(c)}else objs.push(newChar(starts[s[0]]+s[1],s[2]))});
   return{t,rooms,objs,cam:0};
 }
@@ -124,8 +124,9 @@ function resize(){U=st.clientHeight/100;VW=st.clientWidth/U;st.style.setProperty
 
 /* ---------------- drawing ---------------- */
 const pal=d=>d.pal||null;
+function fsrc(d,c,v){const n=d.pal?d.pal.length:1,k=(((c??0)%n)+n)%n;return k&&v!=='_bare'?{src:`img/f/${d.id}${v||''}_v.webp`,n,k}:{src:`img/f/${d.id}${v||''}.webp`,n:1,k:0}}
 function furnSVG(d,c,on,v){const p=pal(d);
-  if(IMG.f[d.id]){const n=p?p.length:1,k=((((c??d.d??0)-(d.d??0))%n)+n)%n;return`<img class="art" src="img/f/${d.id}${v||''}.webp" alt="" draggable="false"${k?` style="filter:hue-rotate(${Math.round(k*360/n)}deg)"`:''}>`}
+  if(IMG.f[d.id]){const r=fsrc(d,c,v);return r.n>1?`<span class="vs"><img class="art" src="${r.src}" style="width:${r.n*100}%;margin-left:-${r.k*100}%" alt="" draggable="false"></span>`:`<img class="art" src="${r.src}" alt="" draggable="false">`}
   return`<svg viewBox="0 0 ${d.vb[0]} ${d.vb[1]}">${d.svg(p?p[(c??d.d??0)%p.length]:null,on||0)}</svg>`}
 function obHTML(o){
   const p=pos(o),w=ow(o),tf=[];
@@ -184,7 +185,7 @@ const bareBed=f=>f.nb||B().objs.some(c=>tucked(c)&&c.sit.f===f.id);
 function coverHTML(c){const f=find(c.sit.f),d=F[f.f],b=BEDS[f.f]||{},im=furnSVG(d,f.c,f.on,BEDS[f.f]?'_blanket':'');
   return`<div class="ob cover" data-cover="${c.id}" style="left:calc(${f.x}*var(--u));top:calc(${f.y}*var(--u));width:calc(${ow(f)}*var(--u));z-index:${zOf(c)+1}"><div class="an"><div class="tf" style="transform-origin:50% ${(b.by||.83)*100}%;transform:${f.fl?'scaleX(-1) ':''}scaleY(${b.sy||1})">${im}</div></div></div>`}
 function syncCovers(){layer.querySelectorAll('.cover').forEach(e=>e.remove());if(S.v==='city')return;
-  B().objs.forEach(f=>{if(f.ch||!BEDS[f.f])return;const im=elOf(f.id)?.querySelector('img.art');if(!im)return;const want=`img/f/${f.f}${bareBed(f)?'_bare':''}.webp`;if(im.getAttribute('src')!==want)im.setAttribute('src',want)});B().objs.forEach(c=>{if(tucked(c))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
+  B().objs.forEach(f=>{if(f.ch||!BEDS[f.f])return;const tf=elOf(f.id)?.querySelector('.tf');if(!tf)return;const h=furnSVG(F[f.f],f.c,f.on,bareBed(f)?'_bare':'');if(tf.dataset.h!==h){tf.innerHTML=h;tf.dataset.h=h}});B().objs.forEach(c=>{if(tucked(c))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
 function anim(o,c){const el=elOf(o.id);if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),900)}
 function say(o,t,ms=1500){const el=elOf(o.id);if(!el)return;const b=el.querySelector('.bub');b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms)}
 const timers={};
@@ -465,7 +466,7 @@ function renderSheet(){
     body=`<div class="grid g1">${Object.entries(BT).map(([k,b])=>`<button class="tile bt${k===cur?' on':''}" data-build="${k}"><img class="art" src="img/city/${k}.webp" alt="" draggable="false"><span>${b.n}</span></button>`).join('')}</div>${cur?'<p class="tip">בבנייה חדשה כל מה שבתוך הבניין הישן נעלם</p>':''}`;
   }else if(m==='bag'){
     head=`<b>התיק שלי</b>`;
-    body=S.bag.length?`<div class="grid">${S.bag.map(o=>`<button class="tile${o.ch?' ct':''}" data-spawn="b:${o.id}">${o.ch?charSVG(o.look):furnSVG(F[o.f],o.c,o.on)}</button>`).join('')}</div><p class="tip">גוררים מהתיק אל הבניין</p>`
+    body=S.bag.length?`<div class="grid">${S.bag.map(o=>`<button class="tile${o.ch?' ct':''}" data-spawn="b:${o.id}">${o.ch?charSVG(o.look):furnSVG(F[o.f],0,o.on)}</button>`).join('')}</div><p class="tip">גוררים מהתיק אל הבניין</p>`
       :`<p class="empty">התיק ריק. גוררים לתוכו דמות או חפץ, יוצאים לעיר ונכנסים לבניין אחר כדי להוציא אותם שם.</p>`;
   }
   sheet.innerHTML=`<div class="sh-head">${head}<button class="x" data-close="1" aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sh-body">${body}</div>`;

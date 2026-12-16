@@ -29,6 +29,7 @@ svg{display:block}
 .ob{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
 .ob svg{width:100%;height:auto;overflow:visible}
 .ob svg *{pointer-events:visiblePainted;cursor:grab}
+.vs{display:block;overflow:hidden;pointer-events:none;direction:ltr}.vs img.art{max-width:none}
 .ob img.art{display:block;width:100%;height:auto;pointer-events:auto;cursor:grab;-webkit-user-drag:none;user-select:none}
 .ob.drag img.art{cursor:grabbing}
 .ob:not([data-on="0"]):not(.ch):not(.cover) .an{filter:drop-shadow(0 0 calc(var(--u)*1.4) #ffe27a) brightness(1.06)}
@@ -182,6 +183,7 @@ body.mapon #top,body.mapon #hint,body.mapon #chips,body.mapon #trash{visibility:
 </div>
 <script src="art.js"></script>
 <script src="assets.js"></script>
+<script src="colors.js"></script>
 <script src="chars.js"></script>
 <script src="game.js"></script>
 </body>
