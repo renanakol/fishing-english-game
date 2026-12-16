@@ -99,7 +99,7 @@ const roomStarts=b=>{let a=0;return b.rooms.map(r=>{const s=a;a+=r.w;return s})}
 const find=id=>B()&&B().objs.find(o=>o.id===id);
 function poseOf(o){if(!o.sit)return'stand';const f=find(o.sit.f),d=f&&F[f.f],s=d&&d.seats&&d.seats[o.sit.i];return !s?'stand':s.p==='lie'?'sleep':'sit'}
 /* beds: where the pillow is (head goes there) and from where the blanket starts (it is drawn again over the sleeper) */
-const BEDS={bed:{hx:.2,hy:.34,cx:.3},kidsBed:{hx:.19,hy:.35,cx:.31}};
+const BEDS={bed:{hx:.2,hy:.34,cx:.3,ex:.37},kidsBed:{hx:.19,hy:.35,cx:.31,ex:.36}};
 function sleepSize(o){const f=find(o.sit.f),[w,h]=CHAR.size(o.look,'sleep'),k=Math.min(o.s*G,ow(f)*.8/w);return[w*k,h*k]}
 const G=1.22,GW=1.1; // how big things are next to the room: floor things and people, wall things
 const ow=o=>o.ch?(poseOf(o)==='sleep'?sleepSize(o)[0]:CHAR.size(o.look,poseOf(o))[0]*o.s*G):F[o.f].w*o.s*(F[o.f].L===1?GW:G);
@@ -113,7 +113,7 @@ function pos(o){
   if(o.ch&&o.sit){const f=find(o.sit.f),d=f&&F[f.f];
     if(d&&d.seats&&d.seats[o.sit.i]){const sp=seatPoint(f,o.sit.i),z=zOf(f)+1;
       if(sp.p==='lie'){const b=BEDS[f.f]||{hx:.2,hy:.35},hd=CHAR.HEAD[CHAR.fix(o.look).k]||[.11,.5],[cw,chh]=sleepSize(o),m=f.fl?-1:1,bw=ow(f),bh=oh(f);
-        const hx=f.x+(b.hx-.5)*bw*m,hy=f.y-bh+b.hy*bh;return{x:hx+(.5-hd[0])*cw*m,y:hy+(1-hd[1])*chh,lie:1,dir:m,z}}
+        const hx=f.x+(b.hx-.5)*bw*m,hy=f.y-bh+b.hy*bh,x=hx+(.5-hd[0])*cw*m,xe=f.x+((b.ex||.37)-.5)*bw*m,u=(xe-(x-cw/2))/cw;return{x,y:hy+(1-hd[1])*chh,lie:1,dir:m,z,cut:m>0?u:1-u}}
       return {x:sp.x,y:sp.y+CHAR.size(o.look,'sit')[1]*CHAR.SIT_HIP*o.s*G,z}}
     o.sit=null}
   return{x:o.x,y:o.y}}
@@ -131,7 +131,8 @@ function obHTML(o){
   const p=pos(o),w=ow(o),tf=[];
   if(p.lie?p.dir<0:o.fl)tf.push('scaleX(-1)');
   const svg=o.ch?charSVG(o.look,poseOf(o)):furnSVG(F[o.f],o.c,o.on,BEDS[o.f]&&sleeperOn(o)?'_bare':'');
-  return`<div class="ob${o.ch?' ch':''}${o.id===sel?' sel':''}${p.lie?' zz':''}" data-id="${o.id}" data-on="${o.on||0}" style="left:calc(${p.x}*var(--u));top:calc(${p.y}*var(--u));width:calc(${w}*var(--u));z-index:${o.id===sel?5000:zOf(o)}"><div class="bub"></div><div class="an"><div class="tf" style="transform:${tf.join(' ')}">${svg}</div></div></div>`}
+  return`<div class="ob${o.ch?' ch':''}${o.id===sel?' sel':''}${p.lie?' zz':''}" data-id="${o.id}" data-on="${o.on||0}" style="left:calc(${p.x}*var(--u));top:calc(${p.y}*var(--u));width:calc(${w}*var(--u));z-index:${o.id===sel?5000:zOf(o)}"><div class="bub"></div><div class="an"${p.lie&&p.cut<1?` style="${cutMask(p)}"`:''}><div class="tf" style="transform:${tf.join(' ')}">${svg}</div></div></div>`}
+function cutMask(p){const g=`linear-gradient(to ${p.dir>0?'right':'left'},#000 ${((p.cut-.04)*100).toFixed(1)}%,transparent ${((p.cut+.02)*100).toFixed(1)}%)`;return`-webkit-mask-image:${g};mask-image:${g}`}
 function roomsSVG(b){
   const W=worldW();let defs='',s='',x=0;
   b.rooms.forEach((r,i)=>{const wc=WALLC[r.wall[1]],fc=FLOORC[r.floor[1]];
@@ -320,6 +321,9 @@ function moveObj(e){
   const o=PT.o,w=wpt(e.clientX,e.clientY);
   o.x=clamp(w.x+PT.dx,1,worldW()-1);o.y=clamp(w.y+PT.dy,4,106);
   PT.el.style.left=`calc(${o.x}*var(--u))`;PT.el.style.top=`calc(${o.y}*var(--u))`;
+  if(!o.ch)B().objs.forEach(c=>{if(!(c.ch&&c.sit&&c.sit.f===o.id))return;const p=pos(c),ce=elOf(c.id),cv=layer.querySelector(`[data-cover="${c.id}"]`);
+    if(ce){ce.style.left=`calc(${p.x}*var(--u))`;ce.style.top=`calc(${p.y}*var(--u))`;ce.style.zIndex=10000}
+    if(cv){cv.style.left=PT.el.style.left;cv.style.top=PT.el.style.top;cv.style.zIndex=10001}});
   trash.classList.toggle('hot',hit(trash,e.clientX,e.clientY));
   bagBtn.classList.toggle('hot',hit(bagBtn,e.clientX,e.clientY));
 }
