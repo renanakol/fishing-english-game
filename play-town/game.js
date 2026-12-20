@@ -189,7 +189,7 @@ function coverHTML(c){const f=find(c.sit.f),d=F[f.f],b=BEDS[f.f]||{},im=furnSVG(
 function syncCovers(){layer.querySelectorAll('.cover').forEach(e=>e.remove());if(S.v==='city')return;
   B().objs.forEach(f=>{if(f.ch||!BEDS[f.f])return;const tf=elOf(f.id)?.querySelector('.tf');if(!tf)return;const h=furnSVG(F[f.f],f.c,f.on,bareBed(f)?'_bare':'');if(tf.dataset.h!==h){tf.innerHTML=h;tf.dataset.h=h}});B().objs.forEach(c=>{if(tucked(c))layer.insertAdjacentHTML('beforeend',coverHTML(c))})}
 function anim(o,c){const el=elOf(o.id);if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),900)}
-function say(o,t,ms=1500){const el=elOf(o.id);if(!el)return;const b=el.querySelector('.bub');b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms)}
+function say(o,t,ms=1500){const el=elOf(o.id);if(!el)return;const b=el.querySelector('.bub');b.dir='auto';b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms)}
 const timers={};
 function later(o,ms,fn){clearTimeout(timers[o.id]);timers[o.id]=setTimeout(fn,ms)}
 
@@ -368,13 +368,13 @@ addEventListener('pointerup',e=>{
 });
 addEventListener('pointercancel',()=>{if(!PT)return;const p=PT;PT=null;document.body.classList.remove('dragging');if(p.mode==='obj'&&p.moved){p.o.y=clamp(p.o.y,6,100);renderLayer();save()}});
 st.addEventListener('wheel',e=>{e.preventDefault();stopGlide();setCam(cam()+(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)/U*.6)},{passive:false});
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input'))return;if(e.key==='ArrowLeft')glideTo(cam()-VW*.6);if(e.key==='ArrowRight')glideTo(cam()+VW*.6);if(e.key==='Escape'){closeSheet();sel=null;renderLayer();tb.hidden=true}});
+addEventListener('keydown',e=>{if(e.target.id==='xin'&&e.key==='Enter'){const c=sheet.querySelector('[data-xcheck],[data-xnext]');if(c)c.click();return}if(e.target.closest&&e.target.closest('input'))return;if(e.key==='ArrowLeft')glideTo(cam()-VW*.6);if(e.key==='ArrowRight')glideTo(cam()+VW*.6);if(e.key==='Escape'){closeSheet();sel=null;renderLayer();tb.hidden=true}});
 
 function drop(o,el,x,y){
   if(el)el.classList.remove('drag','walk');
   if(hit(trash,x,y)){removeObj(o);SND.trash();renderLayer();save();return}
   if(hit(bagBtn,x,y)){removeObj(o);o.sit=null;delete o.mood;delete o.wave;S.bag.push(o);SND.bag();$('#bagN').textContent=S.bag.length;anim2(bagBtn);renderLayer();if(sheetSt&&sheetSt.mode==='bag')renderSheet();save();return}
-  if(sheetSt&&hit(sheet,x,y)&&sheetSt.mode!=='ward'){removeObj(o);SND.trash();renderLayer();save();return}
+  if(sheetSt&&hit(sheet,x,y)&&sheetSt.mode!=='ward'&&sheetSt.mode!=='eng'){removeObj(o);SND.trash();renderLayer();save();return}
   if(!o.ch&&F[o.f].food){const cy=o.y-oh(o)/2;const c=B().objs.find(c=>c.ch&&!pos(c).lie&&Math.hypot(headOf(c).x-o.x,headOf(c).y-cy)<7*c.s+2);if(c){removeObj(o);renderLayer();eat(c);save();return}}
   if(!o.ch&&F[o.f].bk){const cy=o.y-oh(o)/2,bd=B().objs.find(f=>!f.ch&&BEDS[f.f]&&f.nb&&Math.abs(o.x-f.x)<ow(f)/2&&cy>f.y-oh(f)-3&&cy<f.y+3);
     if(bd){delete bd.nb;removeObj(o);sel=null;renderLayer();SND.pop();save();return}}
@@ -434,6 +434,9 @@ let hintT=0;
 function showHint(t){hint.textContent=t;hint.classList.add('show');clearTimeout(hintT);hintT=setTimeout(()=>hint.classList.remove('show'),4200)}
 
 /* ---------------- sheets ---------------- */
+function cheer(){if(S.v!=='bld')return;const k=curRoom(),st0=roomStarts(B())[k],w=B().rooms[k].w;
+  const cs=B().objs.filter(o=>o.ch&&(o.sit?(()=>{const f=find(o.sit.f);return f&&f.x>=st0&&f.x<st0+w})():o.x>=st0&&o.x<st0+w));
+  const c=cs.length?cs[Math.floor(Math.random()*cs.length)]:null;if(!c)return;anim(c,'hop');say(c,rnd(['Great!','Good job!','Yes! ⭐','Well done!','Super!']),1800)}
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.open;if(sheetSt&&sheetSt.mode===m)closeSheet();else{openSheet(m);SND.click()}}));
 function openSheet(mode,arg){sheetSt={mode,arg,tab:sheetSt&&sheetSt.mode===mode?sheetSt.tab:null};sheet.hidden=false;document.body.classList.add('sheet-open');renderSheet()}
 function closeSheet(){sheetSt=null;sheet.hidden=true;document.body.classList.remove('sheet-open');document.querySelectorAll('[data-open]').forEach(b=>b.classList.remove('on'))}
@@ -471,16 +474,22 @@ function renderSheet(){
     const i=sheetSt.arg,cur=S.lots[i];
     head=`<b>${cur?'להחליף את '+BT[cur].n+'?':'מה נבנה כאן?'}</b><div class="tabs">${cur?'<button data-demolish="1" class="warn">להרוס</button>':''}</div>`;
     body=`<div class="grid g1">${Object.entries(BT).map(([k,b])=>`<button class="tile bt${k===cur?' on':''}" data-build="${k}"><img class="art" src="img/city/${k}.webp" alt="" draggable="false"><span>${b.n}</span></button>`).join('')}</div>${cur?'<p class="tip">בבנייה חדשה כל מה שבתוך הבניין הישן נעלם</p>':''}`;
+  }else if(m==='eng'){
+    const k=curRoom(),rn=k>=0?B().rooms[k].n:'';head=ENG.head(rn);body=ENG.body(rn);
   }else if(m==='bag'){
     head=`<b>התיק שלי</b>`;
     body=S.bag.length?`<div class="grid">${S.bag.map(o=>`<button class="tile${o.ch?' ct':''}" data-spawn="b:${o.id}">${o.ch?charSVG(o.look):furnSVG(F[o.f],0,o.on)}</button>`).join('')}</div><p class="tip">גוררים מהתיק אל הבניין</p>`
       :`<p class="empty">התיק ריק. גוררים לתוכו דמות או חפץ, יוצאים לעיר ונכנסים לבניין אחר כדי להוציא אותם שם.</p>`;
   }
+  sheet.classList.toggle('eng',m==='eng');
   sheet.innerHTML=`<div class="sh-head">${head}<button class="x" data-close="1" aria-label="סגירה"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sh-body">${body}</div>`;
 }
 sheet.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.dataset.spawn)return;const D=b.dataset;
   if(D.close){closeSheet();return}
+  if(sheetSt.mode==='eng'){const k=curRoom(),rn=k>=0?B().rooms[k].n:'',xi=sheet.querySelector('#xin'),r=ENG.click(D,rn,xi?xi.value:undefined);
+    if(r==='good'){SND.hi();cheer()}else if(r==='bad'){SND.boing();if(xi){renderSheet();const n=sheet.querySelector('#xin');if(n){n.focus();n.classList.add('no')}return}b.classList.add('no');setTimeout(renderSheet,650);return}else if(r==='redraw')SND.click();
+    if(r){const bb=sheet.querySelector('.sh-body'),sc=bb&&bb.scrollTop;renderSheet();const nb=sheet.querySelector('.sh-body');if(nb&&sc!=null&&D.tick)nb.scrollTop=sc}return}
   if(D.tab){sheetSt.tab=D.tab;renderSheet();SND.click();return}
   if(D.more){tempChars=tempChars.map(()=>({k:'doll',d:DOLL.random()}));renderSheet();SND.magic();return}
   if(sheetSt.mode==='decor'){
